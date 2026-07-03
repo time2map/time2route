@@ -59,6 +59,8 @@ type RoutePlannerFormProps = {
   onMobileMapPickActivate?: () => void;
   fromSelected?: boolean;
   toSelected?: boolean;
+  fromPoint?: LatLng | null;
+  toPoint?: LatLng | null;
   fromIsCurrentLocation?: boolean;
   toIsCurrentLocation?: boolean;
   hasDuplicateRouteEndpoints?: boolean;
@@ -116,6 +118,8 @@ export function RoutePlannerForm({
   onMobileMapPickActivate,
   fromSelected = false,
   toSelected = false,
+  fromPoint = null,
+  toPoint = null,
   fromIsCurrentLocation = false,
   toIsCurrentLocation = false,
   hasDuplicateRouteEndpoints = false,
@@ -297,6 +301,26 @@ export function RoutePlannerForm({
     });
   };
 
+  const handleSelectOnMapSuggestion = useCallback(() => {
+    selectOnMap(suggestedActionsTarget);
+    if (!isMobile) {
+      const input = suggestedActionsTarget === 'start' ? fromInputRef.current : toInputRef.current;
+      input?.focus({ preventScroll: true });
+    }
+  }, [isMobile, selectOnMap, suggestedActionsTarget]);
+
+  const focusMapOnPoint = useCallback(
+    (point: LatLng | null) => {
+      if (!map || !point) {
+        return;
+      }
+
+      map.panTo({ lat: point.lat, lng: point.lng });
+      map.setZoom(Math.max(map.getZoom() ?? 0, 16));
+    },
+    [map]
+  );
+
   const clearLocationInputFocus = () => {
     const activeElement = document.activeElement;
     if (activeElement instanceof HTMLElement && activeElement.closest('[data-location-field]')) {
@@ -319,6 +343,7 @@ export function RoutePlannerForm({
   };
 
   const hideMobileLocationHints = isMobile && fromSelected && toSelected;
+  const showLocationHints = !isMobile;
   const fromHintState =
     hideMobileLocationHints || isMobile
       ? resolveMobileLocationHintState(fromSelected)
@@ -330,7 +355,9 @@ export function RoutePlannerForm({
 
   const fromField = (
     <div className="location-field">
-      <LocationHint inputId={fromInputId} variant="start" state={fromHintState} />
+      {showLocationHints ? (
+        <LocationHint inputId={fromInputId} variant="start" state={fromHintState} />
+      ) : null}
       <LocationInputWithDropdown
       inputId={fromInputId}
       inputRef={fromInputRef}
@@ -348,6 +375,8 @@ export function RoutePlannerForm({
       placeResolved={fromSelected}
       inputDisabled={mobileInputsLocked}
       onInputActivate={handleSheetExpandForInput}
+      onPinClick={() => focusMapOnPoint(fromPoint)}
+      pinAriaLabel="Focus map on start point"
       onFocus={() => {
         dismissGreetingIfActive();
         setFocusedField('from');
@@ -401,6 +430,8 @@ export function RoutePlannerForm({
       placeResolved={toSelected}
       inputDisabled={mobileInputsLocked}
       onInputActivate={handleSheetExpandForInput}
+      onPinClick={() => focusMapOnPoint(toPoint)}
+      pinAriaLabel="Focus map on destination"
       onFocus={() => {
         dismissGreetingIfActive();
         setFocusedField('to');
@@ -422,7 +453,16 @@ export function RoutePlannerForm({
         </button>
       }
     />
-      <LocationHint inputId={toInputId} variant="destination" state={toHintState} />
+      {showLocationHints && toHintState !== 'hidden' ? (
+        <LocationHint inputId={toInputId} variant="destination" state={toHintState} />
+      ) : null}
+      {showSuggestedLocations ? (
+        <SuggestedLocations
+          showCurrentLocation={showCurrentLocationChip}
+          onCurrentLocation={handleCurrentLocationSelect}
+          onSelectOnMap={handleSelectOnMapSuggestion}
+        />
+      ) : null}
     </div>
   );
 
@@ -467,21 +507,6 @@ export function RoutePlannerForm({
           )}
         </div>
       )}
-
-      {showSuggestedLocations ? (
-        <SuggestedLocations
-          showCurrentLocation={showCurrentLocationChip}
-          onCurrentLocation={handleCurrentLocationSelect}
-          onSelectOnMap={() => {
-            selectOnMap(suggestedActionsTarget);
-            if (!isMobile) {
-              const input =
-                suggestedActionsTarget === 'start' ? fromInputRef.current : toInputRef.current;
-              input?.focus({ preventScroll: true });
-            }
-          }}
-        />
-      ) : null}
 
       <SearchHistory
         entries={searchHistoryEntries}

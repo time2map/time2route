@@ -1,28 +1,29 @@
-import { MAP_PICK_MARKER_Z_INDEX } from '../../hooks/map/mapPaneConstants';
+import { createMapPickPinOverlay, type MapPickPinOverlay } from './mapPickPinOverlay';
 
-export async function ensurePickMarker(
+export function ensurePickMarker(
   map: google.maps.Map,
   position: google.maps.LatLngLiteral,
-  pickMarkerRef: { current: google.maps.marker.AdvancedMarkerElement | null },
+  pickOverlayRef: { current: MapPickPinOverlay | null },
   pickPinElRef: { current: HTMLDivElement | null }
-): Promise<void> {
-  if (pickMarkerRef.current) {
-    pickMarkerRef.current.position = position;
-    pickMarkerRef.current.zIndex = MAP_PICK_MARKER_Z_INDEX;
+): void {
+  if (pickOverlayRef.current) {
+    pickOverlayRef.current.setPosition(position);
+    if (pickOverlayRef.current.getMap() !== map) {
+      pickOverlayRef.current.setMap(map);
+    }
     return;
   }
 
-  const { AdvancedMarkerElement } = (await google.maps.importLibrary('marker')) as google.maps.MarkerLibrary;
-  const pinEl = document.createElement('div');
-  pinEl.className = 'map-pick-pin';
-  pinEl.innerHTML = `<div class="map-pick-pin-dot"></div><div class="map-pick-pin-pulse"></div>`;
+  const overlay = createMapPickPinOverlay(position);
+  overlay.setMap(map);
+  pickOverlayRef.current = overlay;
+  pickPinElRef.current = overlay.pinEl;
+}
 
-  const marker = new AdvancedMarkerElement({
-    map,
-    position,
-    zIndex: MAP_PICK_MARKER_Z_INDEX
-  });
-  marker.append(pinEl);
-  pickMarkerRef.current = marker;
-  pickPinElRef.current = pinEl;
+export function syncPickPinLoading(pinEl: HTMLDivElement | null, isLoading: boolean): void {
+  if (!pinEl) {
+    return;
+  }
+
+  pinEl.classList.toggle('map-pick-pin--loading', isLoading);
 }

@@ -56,12 +56,18 @@ export function isApproximateUserLocation(
 export type DetectUserLocationOptions = {
   /** When false (default), only browser geolocation is used. */
   allowGeoapifyFallback?: boolean;
+  /** Skip browser geolocation (avoids CoreLocation prompts/errors on first load). */
+  ipOnly?: boolean;
 };
 
 export async function detectUserLocation(
   options: DetectUserLocationOptions = {}
 ): Promise<UserLocation> {
-  const { allowGeoapifyFallback = false } = options;
+  const { allowGeoapifyFallback = false, ipOnly = false } = options;
+
+  if (ipOnly) {
+    return getUserLocationByGeoapifyIp();
+  }
 
   try {
     return await getBrowserLocation();

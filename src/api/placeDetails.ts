@@ -25,6 +25,26 @@ export function isSyntheticMapPickPlaceId(placeId: string): boolean {
   return placeId.startsWith('map-pick-');
 }
 
+export function parseMapPickPlaceId(placeId: string): { lat: number; lng: number } | null {
+  const prefix = 'map-pick-';
+  if (!placeId.startsWith(prefix)) {
+    return null;
+  }
+
+  const match = placeId.slice(prefix.length).match(/^(-?\d+\.\d+)-(-?\d+\.\d+)$/);
+  if (!match) {
+    return null;
+  }
+
+  const lat = Number(match[1]);
+  const lng = Number(match[2]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return null;
+  }
+
+  return { lat, lng };
+}
+
 function getPlaceDisplayName(place: google.maps.places.Place): string {
   const displayName = place.displayName;
   if (typeof displayName === 'string') {

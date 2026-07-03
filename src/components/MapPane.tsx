@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { ActivityMode, ElevationStats, InterestingPlace, RouteIntermediatePoint } from '../utils/types';
+import type { ActivityMode, ElevationStats, InterestingPlace, RouteIntermediatePoint, RoutePoint } from '../utils/types';
 import { MapAreaSearch } from './MapAreaSearch';
 import { MapMyLocationButton } from './MapMyLocationButton';
 import { MapNavigationControls } from './MapNavigationControls';
@@ -30,8 +30,8 @@ export type MapPaneProps = {
   routeStatus: 'idle' | 'loading' | 'ready' | 'error';
   buildNonce: number;
   mode: ActivityMode;
-  origin: string;
-  destination: string;
+  origin: RoutePoint;
+  destination: RoutePoint;
   intermediates: RouteIntermediatePoint[];
   refreshPlaces: boolean;
   routePlaces: InterestingPlace[];
@@ -215,7 +215,6 @@ export function MapPane(props: Readonly<MapPaneProps>) {
 
   useMapPickPopup({
     pickPinElRef: click.pickPinElRef,
-    pickMarkerRef: click.pickMarkerRef,
     mapPick: click.mapPick,
     routeBuilt,
     intermediates,
@@ -232,6 +231,7 @@ export function MapPane(props: Readonly<MapPaneProps>) {
     isReady,
     elevationChartFocused,
     mapPick: click.mapPick,
+    isPickResolving: click.isPickResolving,
     placeMarkersRef: places.placeMarkersRef,
     customRouteStopMarkersRef: places.customRouteStopMarkersRef,
     pickMarkerRef: click.pickMarkerRef
@@ -254,6 +254,8 @@ export function MapPane(props: Readonly<MapPaneProps>) {
           <MapAreaSearch
             map={map}
             onMapPickCancel={onMapPickCancel}
+            onMapPickFromSearch={click.showPickFromResolvedPoint}
+            onMapPickClear={click.clearPickMarker}
             onCollapseMobileSheet={onCollapseMobileSheet}
           />
         ) : null}

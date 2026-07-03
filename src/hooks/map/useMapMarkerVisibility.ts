@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import type { MapPickPinOverlay } from '../../components/mapComponents/mapPickPinOverlay';
 import type { CustomRouteStopMarker, PlaceMarker } from '../useMapPaneMarkers';
 import type { MapPickState } from './mapPaneTypes';
 
@@ -7,9 +8,10 @@ type UseMapMarkerVisibilityParams = {
   isReady: boolean;
   elevationChartFocused: boolean;
   mapPick: MapPickState | null;
+  isPickResolving: boolean;
   placeMarkersRef: React.RefObject<PlaceMarker[]>;
   customRouteStopMarkersRef: React.RefObject<CustomRouteStopMarker[]>;
-  pickMarkerRef: React.RefObject<google.maps.marker.AdvancedMarkerElement | null>;
+  pickMarkerRef: React.RefObject<MapPickPinOverlay | null>;
 };
 
 export function useMapMarkerVisibility({
@@ -17,6 +19,7 @@ export function useMapMarkerVisibility({
   isReady,
   elevationChartFocused,
   mapPick,
+  isPickResolving,
   placeMarkersRef,
   customRouteStopMarkersRef,
   pickMarkerRef
@@ -35,7 +38,17 @@ export function useMapMarkerVisibility({
     });
 
     if (pickMarkerRef.current) {
-      pickMarkerRef.current.map = showMarkers && mapPick ? map : null;
+      const showPickPin = showMarkers && (mapPick !== null || isPickResolving);
+      pickMarkerRef.current.setMap(showPickPin ? map : null);
     }
-  }, [customRouteStopMarkersRef, elevationChartFocused, isReady, map, mapPick, pickMarkerRef, placeMarkersRef]);
+  }, [
+    customRouteStopMarkersRef,
+    elevationChartFocused,
+    isPickResolving,
+    isReady,
+    map,
+    mapPick,
+    pickMarkerRef,
+    placeMarkersRef
+  ]);
 }

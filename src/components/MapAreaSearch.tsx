@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import type { PlaceAutocompleteSelection } from '../api/placeAutocomplete';
 import { useLocationInputWithDropdown } from '../hooks/useLocationInputWithDropdown';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { flyMapToPlace } from '../utils/flyMapToPlace';
+import { flyMapToPlace, isAreaViewport } from '../utils/flyMapToPlace';
 import { LocationDropdown } from './LocationDropdown';
 
 const MOBILE_MEDIA_QUERY = '(max-width: 768px)';
@@ -10,6 +10,8 @@ const MOBILE_MEDIA_QUERY = '(max-width: 768px)';
 type MapAreaSearchProps = {
   map: google.maps.Map | null;
   onMapPickCancel?: () => void;
+  onMapPickFromSearch?: (point: { lat: number; lng: number; name: string; address: string; placeId?: string }) => void;
+  onMapPickClear?: () => void;
   onCollapseMobileSheet?: () => void;
 };
 
@@ -25,6 +27,8 @@ function MapSearchIcon() {
 export function MapAreaSearch({
   map,
   onMapPickCancel,
+  onMapPickFromSearch,
+  onMapPickClear,
   onCollapseMobileSheet
 }: Readonly<MapAreaSearchProps>) {
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
@@ -33,10 +37,24 @@ export function MapAreaSearch({
   const handlePlaceSelect = useCallback(
     (place: PlaceAutocompleteSelection) => {
       if (!map) return;
-      flyMapToPlace(map, place);
+      const areaLike = isAreaViewport(place.viewport);
+      flyMapToPlace(map, place, undefined, areaLike ? 'viewport' : 'auto');
       setQuery(place.address ?? place.name);
+
+      if (areaLike) {
+        onMapPickClear?.();
+        return;
+      }
+
+      onMapPickFromSearch?.({
+        lat: place.lat,
+        lng: place.lng,
+        name: place.name,
+        address: place.address ?? place.name,
+        placeId: place.id
+      });
     },
-    [map]
+    [map, onMapPickClear, onMapPickFromSearch]
   );
 
   const {
@@ -63,12 +81,12 @@ export function MapAreaSearch({
     inputRef.current?.focus();
   }, [inputRef]);
 
-  const handleFocus = useCallback(() => {
+  const handleFocus = () => {
     if (isMobile) {
       onCollapseMobileSheet?.();
     }
     inputProps.onFocus();
-  }, [inputProps.onFocus, isMobile, onCollapseMobileSheet]);
+  };
 
   if (!map) {
     return null;

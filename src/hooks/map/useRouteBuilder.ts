@@ -11,7 +11,13 @@ import { searchPlacesAlongRoute } from '../../api/secrchPlacesAlongRoute';
 import { useErrorToast } from '../../context/ErrorToastContext';
 
 const NO_PLACES_FOUND_MESSAGE = "Couldn't find a place. Try to choose another area.";
-import type { ActivityMode, ElevationStats, InterestingPlace, RouteIntermediatePoint } from '../../utils/types';
+import type {
+  ActivityMode,
+  ElevationStats,
+  InterestingPlace,
+  RouteIntermediatePoint,
+  RoutePoint
+} from '../../utils/types';
 import type { PlaceMapPopupAction } from '../../components/mapComponents/placeMapPopup';
 import type { PlaceMarker, PlaceMarkerPopupContext } from '../useMapPaneMarkers';
 import type { PlacePhotoState } from '../usePlacePhotoCache';
@@ -32,8 +38,8 @@ type UseRouteBuilderParams = {
   routeBuilt: boolean;
   buildNonce: number;
   mode: ActivityMode;
-  origin: string;
-  destination: string;
+  origin: RoutePoint;
+  destination: RoutePoint;
   intermediates: RouteIntermediatePoint[];
   refreshPlaces: boolean;
   onRouteInfoChange: (routeInfo: RouteInfoChange) => void;
@@ -59,6 +65,10 @@ type UseRouteBuilderParams = {
   handlePlacePopupActionRef: React.RefObject<(action: PlaceMapPopupAction, place: InterestingPlace) => void>;
   lastRoutePathRef: React.MutableRefObject<google.maps.LatLngLiteral[]>;
 };
+
+function isEmptyRoutePoint(point: RoutePoint): boolean {
+  return typeof point === 'string' && point.trim().length === 0;
+}
 
 export function useRouteBuilder({
   map,
@@ -102,7 +112,7 @@ export function useRouteBuilder({
       return;
     }
 
-    if (!origin.trim() || !destination.trim()) {
+    if (isEmptyRoutePoint(origin) || isEmptyRoutePoint(destination)) {
       clearPlaceMarkers();
       onRouteInfoChange({
         status: 'idle',

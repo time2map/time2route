@@ -45,15 +45,6 @@ export function useMapViewport({ map, lastRoutePathRef }: UseMapViewportParams) 
 
       fitRouteFrameRef.current = requestAnimationFrame(() => {
         map.fitBounds(bounds, getRouteFitPadding(map));
-
-        const maxZoom = 16;
-        const listener = map.addListener('idle', () => {
-          listener.remove();
-          const zoom = map.getZoom();
-          if (zoom != null && zoom > maxZoom) {
-            map.setZoom(maxZoom);
-          }
-        });
       });
     },
     [lastRoutePathRef, map]

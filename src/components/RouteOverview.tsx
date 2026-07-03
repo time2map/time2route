@@ -89,8 +89,6 @@ export function RouteOverview({
         />
         <p className="elevation-insight">{elevationInsight}</p>
       </div>
-
-      {/* { onReset && <MobileResetButton onReset={() => console.log('reset')} />} */}
     </>
   );
 }

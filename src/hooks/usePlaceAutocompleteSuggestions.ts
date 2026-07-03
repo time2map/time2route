@@ -11,6 +11,11 @@ type SuggestionsFetchState = {
   isLoading: boolean;
 };
 
+type SuggestionsCacheEntry = {
+  suggestions: LocationSuggestion[];
+  predictionsById: Map<string, google.maps.places.PlacePrediction>;
+};
+
 const emptyFetchState: SuggestionsFetchState = {
   query: '',
   suggestions: [],
@@ -35,6 +40,7 @@ export function usePlaceAutocompleteSuggestions(params: {
   const { map, query, isOpen, enabled = true } = params;
   const [fetchState, setFetchState] = useState<SuggestionsFetchState>(emptyFetchState);
   const predictionsRef = useRef<Map<string, google.maps.places.PlacePrediction>>(new Map());
+  const suggestionsCacheRef = useRef<Map<string, SuggestionsCacheEntry>>(new Map());
   const sessionTokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
   const requestIdRef = useRef(0);
 
@@ -55,7 +61,17 @@ export function usePlaceAutocompleteSuggestions(params: {
 
   useEffect(() => {
     if (!canSearch || !map) {
-      predictionsRef.current = new Map();
+      return;
+    }
+
+    const cached = suggestionsCacheRef.current.get(trimmedQuery);
+    if (cached) {
+      predictionsRef.current = cached.predictionsById;
+      setFetchState({
+        query: trimmedQuery,
+        suggestions: cached.suggestions,
+        isLoading: false
+      });
       return;
     }
 
@@ -82,6 +98,10 @@ export function usePlaceAutocompleteSuggestions(params: {
         .then((result) => {
           if (requestId !== requestIdRef.current) return;
           predictionsRef.current = result.predictionsById;
+          suggestionsCacheRef.current.set(queryForRequest, {
+            suggestions: result.suggestions,
+            predictionsById: result.predictionsById
+          });
           setFetchState({
             query: queryForRequest,
             suggestions: result.suggestions,

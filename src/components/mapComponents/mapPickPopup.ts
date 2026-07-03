@@ -45,6 +45,10 @@ function renderPickActionsMarkup(routeBuilt: boolean, isAddedToRoute: boolean): 
 
 const CAPTURE_EVENT_OPTIONS: AddEventListenerOptions = { capture: true };
 
+export function clearMapPickPopup(pinEl: HTMLDivElement): void {
+  pinEl.querySelector('.map-pick-popup')?.remove();
+}
+
 function createMapPickPopup(params: {
   pick: MapPickPoint;
   routeBuilt: boolean;
@@ -132,10 +136,7 @@ export function syncMapPickPopupOnPin({
   onAction,
   onSuppressMapClick
 }: SyncMapPickPopupParams): void {
-  const existing = pinEl.querySelector('.map-pick-popup');
-  if (existing) {
-    existing.remove();
-  }
+  clearMapPickPopup(pinEl);
 
   if (!pick) {
     return;

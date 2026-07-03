@@ -5,6 +5,7 @@ export type PlaceAutocompleteSelection = {
   name: string;
   lat: number;
   lng: number;
+  viewport?: google.maps.LatLngBoundsLiteral;
   address?: string;
   source?: 'current-location';
 };
@@ -164,7 +165,7 @@ async function resolvePlaceDetails(
   fallbackId: string
 ): Promise<PlaceAutocompleteSelection> {
   await place.fetchFields({
-    fields: ['id', 'displayName', 'formattedAddress', 'location']
+    fields: ['id', 'displayName', 'formattedAddress', 'location', 'viewport']
   });
 
   const location = place.location;
@@ -177,8 +178,30 @@ async function resolvePlaceDetails(
     name: getPlaceDisplayName(place),
     address: place.formattedAddress ?? undefined,
     lat: location.lat(),
-    lng: location.lng()
+    lng: location.lng(),
+    viewport: toLatLngBoundsLiteral(place.viewport)
   };
+}
+
+function toLatLngBoundsLiteral(
+  viewport: google.maps.LatLngBounds | google.maps.LatLngBoundsLiteral | null | undefined
+): google.maps.LatLngBoundsLiteral | undefined {
+  if (!viewport) {
+    return undefined;
+  }
+
+  if ('getNorthEast' in viewport && 'getSouthWest' in viewport) {
+    const northEast = viewport.getNorthEast();
+    const southWest = viewport.getSouthWest();
+    return {
+      north: northEast.lat(),
+      east: northEast.lng(),
+      south: southWest.lat(),
+      west: southWest.lng()
+    };
+  }
+
+  return viewport;
 }
 
 function predictionToLocationSuggestion(

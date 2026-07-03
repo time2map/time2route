@@ -24,6 +24,8 @@ export type LocationInputWithDropdownProps = {
   placeResolved?: boolean;
   inputDisabled?: boolean;
   onInputActivate?: () => void;
+  onPinClick?: () => void;
+  pinAriaLabel?: string;
 };
 
 export function LocationInputWithDropdown({
@@ -46,7 +48,9 @@ export function LocationInputWithDropdown({
   onOpenChange,
   placeResolved,
   inputDisabled = false,
-  onInputActivate
+  onInputActivate,
+  onPinClick,
+  pinAriaLabel
 }: Readonly<LocationInputWithDropdownProps>) {
   const {
     listboxId,
@@ -96,7 +100,14 @@ export function LocationInputWithDropdown({
       className={`${wrapperClassName}${inputDisabled ? ' is-sheet-locked' : ''}`}
       data-location-field={inputId}
       onPointerDownCapture={handleWrapperPointerDownCapture}>
-      <div className="pin-left">{pinIcon}</div>
+      <button
+        type="button"
+        className={`pin-left pin-left-button${onPinClick ? ' is-clickable' : ''}`}
+        onClick={() => onPinClick?.()}
+        aria-label={pinAriaLabel}
+        tabIndex={onPinClick ? 0 : -1}>
+        {pinIcon}
+      </button>
       <input
         ref={setInputRef}
         id={inputId}

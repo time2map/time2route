@@ -55,6 +55,7 @@ export function useLocationInputWithDropdown({
   const inputRef = useRef<HTMLInputElement>(null);
   const [isOpenUncontrolled, setIsOpenUncontrolled] = useState(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [isEditingQuery, setIsEditingQuery] = useState(false);
   const useGoogleAutocomplete = Boolean(map && onPlaceSelect);
   const isOpen = isOpenControlled ?? isOpenUncontrolled;
 
@@ -84,7 +85,8 @@ export function useLocationInputWithDropdown({
     ? googleSuggestions
     : filterLocationSuggestions(manualSuggestions, value);
 
-  const showDropdown = isOpen && !placeResolved && value.trim().length >= MIN_QUERY_LENGTH;
+  const showDropdown =
+    isOpen && (!placeResolved || isEditingQuery) && value.trim().length >= MIN_QUERY_LENGTH;
 
   useEffect(() => {
     if (!placeResolved) {
@@ -93,6 +95,7 @@ export function useLocationInputWithDropdown({
 
     setIsOpen(false);
     setHighlightedId(null);
+    setIsEditingQuery(false);
     resetSession();
   }, [placeResolved, resetSession, setIsOpen]);
 
@@ -106,6 +109,7 @@ export function useLocationInputWithDropdown({
   const finishSelection = useCallback(() => {
     setIsOpen(false);
     setHighlightedId(null);
+    setIsEditingQuery(false);
     onMapPickCancel?.();
     inputRef.current?.blur();
   }, [onMapPickCancel, setIsOpen]);
@@ -160,6 +164,7 @@ export function useLocationInputWithDropdown({
     }
 
     resetSession();
+    setIsEditingQuery(false);
     activateMapPickTarget();
     if (!placeResolved && value.trim().length >= MIN_QUERY_LENGTH) {
       setIsOpen(true);
@@ -178,9 +183,12 @@ export function useLocationInputWithDropdown({
     (nextValue: string) => {
       onValueChange(nextValue);
       setHighlightedId(null);
-      setIsOpen(!placeResolved && nextValue.trim().length >= MIN_QUERY_LENGTH);
+      setIsEditingQuery(true);
+      // Keep the dropdown open while typing; parent state may still report a
+      // stale `placeResolved` value for this render right after the first edit.
+      setIsOpen(nextValue.trim().length >= MIN_QUERY_LENGTH);
     },
-    [onValueChange, placeResolved, setIsOpen]
+    [onValueChange, setIsOpen]
   );
 
   const handleInputKeyDown = useCallback(

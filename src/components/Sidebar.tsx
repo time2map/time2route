@@ -62,6 +62,8 @@ type SidebarProps = {
   onSearchHistorySelect?: (entry: SearchHistoryEntry) => void;
   fromSelected?: boolean;
   toSelected?: boolean;
+  fromPoint?: { lat: number; lng: number } | null;
+  toPoint?: { lat: number; lng: number } | null;
   fromIsCurrentLocation?: boolean;
   toIsCurrentLocation?: boolean;
   hasDuplicateRouteEndpoints?: boolean;
@@ -110,6 +112,8 @@ export function Sidebar(props: Readonly<SidebarProps>) {
     onSearchHistorySelect,
     fromSelected = false,
     toSelected = false,
+    fromPoint = null,
+    toPoint = null,
     fromIsCurrentLocation = false,
     toIsCurrentLocation = false,
     hasDuplicateRouteEndpoints = false,
@@ -223,6 +227,8 @@ export function Sidebar(props: Readonly<SidebarProps>) {
     onSearchHistorySelect,
     fromSelected,
     toSelected,
+    fromPoint,
+    toPoint,
     fromIsCurrentLocation,
     toIsCurrentLocation,
     hasDuplicateRouteEndpoints,

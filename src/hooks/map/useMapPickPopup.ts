@@ -9,7 +9,6 @@ import type { InterestingPlace, RouteIntermediatePoint } from '../../utils/types
 
 type UseMapPickPopupParams = {
   pickPinElRef: React.RefObject<HTMLDivElement | null>;
-  pickMarkerRef: React.RefObject<google.maps.marker.AdvancedMarkerElement | null>;
   mapPick: MapPickState | null;
   routeBuilt: boolean;
   intermediates: RouteIntermediatePoint[];
@@ -23,7 +22,6 @@ type UseMapPickPopupParams = {
 
 export function useMapPickPopup({
   pickPinElRef,
-  pickMarkerRef,
   mapPick,
   routeBuilt,
   intermediates,
@@ -35,10 +33,9 @@ export function useMapPickPopup({
   onAddPlaceToRoute
 }: UseMapPickPopupParams) {
   const handlePickCancel = useCallback(() => {
-    ignoreNextClick();
     clearPickMarker();
     onMapPickCancel();
-  }, [clearPickMarker, ignoreNextClick, onMapPickCancel]);
+  }, [clearPickMarker, onMapPickCancel]);
 
   const handleSetStart = useCallback(() => {
     if (!mapPick) return;
@@ -79,7 +76,7 @@ export function useMapPickPopup({
       pick: mapPick,
       routeBuilt,
       isAddedToRoute: mapPickAddedToRoute,
-      marker: pickMarkerRef.current,
+      marker: null,
       onSuppressMapClick: ignoreNextClick,
       onAction: (action) => {
         if (action === 'close') {
@@ -106,7 +103,6 @@ export function useMapPickPopup({
     ignoreNextClick,
     mapPick,
     mapPickAddedToRoute,
-    pickMarkerRef,
     pickPinElRef,
     routeBuilt
   ]);

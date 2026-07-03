@@ -64,7 +64,11 @@ export function useUserLocation({
   );
 
   const locateUser = useCallback(
-    async (options?: { silent?: boolean; allowGeoapifyFallback?: boolean }) => {
+    async (options?: {
+      silent?: boolean;
+      allowGeoapifyFallback?: boolean;
+      ipOnly?: boolean;
+    }) => {
       const map = mapRef.current;
       if (!map || isLocatingRef.current) {
         return false;
@@ -76,7 +80,8 @@ export function useUserLocation({
 
       try {
         const userLocation = await detectUserLocation({
-          allowGeoapifyFallback: options?.allowGeoapifyFallback ?? false
+          allowGeoapifyFallback: options?.allowGeoapifyFallback ?? false,
+          ipOnly: options?.ipOnly ?? false
         });
         setLocation(userLocation);
         await showUserOnMap(map, userLocation);
@@ -92,8 +97,10 @@ export function useUserLocation({
         const nextError =
           locateError instanceof Error ? locateError : new Error('Unable to access current location.');
 
-        console.warn(message, locateError);
-        setError(nextError);
+        if (!options?.silent) {
+          console.warn(message, locateError);
+          setError(nextError);
+        }
 
         if (!options?.silent) {
           showErrorToast({
@@ -147,7 +154,8 @@ export function useUserLocation({
         return;
       }
 
-      void locateUser({ silent: true, allowGeoapifyFallback: false });
+      // IP-only on first load: no browser geolocation (avoids CoreLocation errors on macOS).
+      void locateUser({ silent: true, ipOnly: true });
     });
 
     return () => {

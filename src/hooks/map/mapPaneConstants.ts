@@ -1,4 +1,4 @@
-export const DEFAULT_MAP_CENTER: google.maps.LatLngLiteral = { lat: 52.3676, lng: 4.9041 };
+export const DEFAULT_MAP_CENTER: google.maps.LatLngLiteral = { lat: 41.3874, lng: 2.1686 };
 
 /** Above place markers (max 300) and user location (50). */
 export const MAP_PICK_MARKER_Z_INDEX = 1000;

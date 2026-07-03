@@ -25,23 +25,23 @@ function CheckIcon() {
 }
 
 export function LocationHint({ inputId, variant, state }: LocationHintProps) {
-  if (state === 'hidden') {
-    return null;
-  }
-
+  const isHidden = state === 'hidden';
   const isSuccess = state === 'success';
   const hintId = variant === 'start' ? 'fromHint' : 'toHint';
-  const label = isSuccess
-    ? variant === 'start'
-      ? 'Start point selected'
-      : 'Destination selected'
-    : 'Start typing or click on the map to set a location';
+  const label = isHidden
+    ? '\u00A0'
+    : isSuccess
+      ? variant === 'start'
+        ? 'Start point selected'
+        : 'Destination selected'
+      : 'Start typing or click on the map to set a location';
 
   return (
     <div
-      className={`location-hint${isSuccess ? ' success' : ''}`}
+      className={`location-hint${isSuccess ? ' success' : ''}${isHidden ? ' is-hidden' : ''}`}
       id={hintId}
-      aria-live="polite"
+      aria-live={isHidden ? undefined : 'polite'}
+      aria-hidden={isHidden || undefined}
       data-hint-for={inputId}>
       {isSuccess ? <CheckIcon /> : <GlobeIcon />}
       <span>{label}</span>

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { ActivityMode } from '../utils/types';
+import type { ActivityMode, RouteIntermediatePoint } from '../utils/types';
 import { clearRouteEndpointsFromUrl, writeRouteEndpointsToUrl } from '../utils/routeUrlState';
 
 type RouteEndpointPoint = {
@@ -15,6 +15,7 @@ type UseRouteUrlSyncParams = {
   startPoint: RouteEndpointPoint | null;
   destinationPoint: RouteEndpointPoint | null;
   mode: ActivityMode;
+  intermediates: RouteIntermediatePoint[];
 };
 
 export function useRouteUrlSync({
@@ -23,7 +24,8 @@ export function useRouteUrlSync({
   to,
   startPoint,
   destinationPoint,
-  mode
+  mode,
+  intermediates
 }: UseRouteUrlSyncParams) {
   useEffect(() => {
     if (!routeBuilt) {
@@ -44,7 +46,8 @@ export function useRouteUrlSync({
       fromLng: startPoint?.lng,
       toLat: destinationPoint?.lat,
       toLng: destinationPoint?.lng,
-      mode
+      mode,
+      stopIds: intermediates.map((stop) => stop.id)
     });
-  }, [destinationPoint, from, mode, routeBuilt, startPoint, to]);
+  }, [destinationPoint, from, intermediates, mode, routeBuilt, startPoint, to]);
 }

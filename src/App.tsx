@@ -19,10 +19,18 @@ import { blurRouteLocationInput } from './utils/locationInputs';
 import { addSearchHistoryEntry } from './utils/searchHistory';
 import { markGreetingCardDismissed } from './utils/greetingCard';
 import { isMobileViewport, type ExpandedSheetSnap } from './utils/mobileRouteSheetSnap';
+import { resolveRouteStopIdsFromUrl } from './utils/routeStopUrlRestore';
 import { getInitialRouteFormStateFromUrl } from './utils/routeUrlState';
 import { areRouteEndpointsEqual } from './utils/routeEndpoints';
 import type { SearchHistoryEntry } from './utils/searchHistory';
-import type { ActivityMode, ElevationStats, InterestingPlace, LatLng, RouteIntermediatePoint } from './utils/types';
+import type {
+  ActivityMode,
+  ElevationStats,
+  InterestingPlace,
+  LatLng,
+  RouteIntermediatePoint,
+  RoutePoint
+} from './utils/types';
 
 type RouteInfo = {
   status: 'idle' | 'loading' | 'ready' | 'error';
@@ -61,12 +69,14 @@ function App() {
   const { showErrorToast } = useErrorToast();
   const shouldAutoBuildRouteFromUrlRef = useRef(initialRouteFormState.shouldAutoBuild);
   const didAutoBuildRouteFromUrlRef = useRef(false);
+  const pendingStopIdsFromUrlRef = useRef(initialRouteFormState.stopIds);
+  const didRestoreStopsFromUrlRef = useRef(false);
   const [routeBuilt, setRouteBuilt] = useState(false);
   const [mode, setMode] = useState<ActivityMode>(initialRouteFormState.mode);
   const [buildNonce, setBuildNonce] = useState(0);
   const [builtRouteParams, setBuiltRouteParams] = useState<{
-    origin: string;
-    destination: string;
+    origin: RoutePoint;
+    destination: RoutePoint;
     mode: ActivityMode;
     intermediates: RouteIntermediatePoint[];
     refreshPlaces: boolean;
@@ -108,6 +118,17 @@ function App() {
   const [mobileSheetSnap, setMobileSheetSnap] = useState<ExpandedSheetSnap>('peek');
   const [isMobileSheetExpanded, setIsMobileSheetExpanded] = useState(true);
   const [routeStopsHintActive, setRouteStopsHintActive] = useState(false);
+
+  const resolveRoutePoint = useCallback(
+    (value: string, point: RouteEndpointPoint | null): RoutePoint => {
+      if (point) {
+        return { lat: point.lat, lng: point.lng };
+      }
+
+      return value;
+    },
+    []
+  );
   const [greetingHighlightActive, setGreetingHighlightActive] = useState(false);
 
   const dismissGreeting = useCallback(() => {
@@ -152,8 +173,8 @@ function App() {
       }
 
       setBuiltRouteParams({
-        origin: from,
-        destination: to,
+        origin: resolveRoutePoint(from, startPoint),
+        destination: resolveRoutePoint(to, destinationPoint),
         mode,
         intermediates: [],
         refreshPlaces
@@ -174,7 +195,16 @@ function App() {
       setMobileSheetSnap('peek');
       setIsMobileSheetExpanded(true);
     },
-    [destinationPoint, from, hasDuplicateRouteEndpoints, isOnline, mode, startPoint, to]
+    [
+      destinationPoint,
+      from,
+      hasDuplicateRouteEndpoints,
+      isOnline,
+      mode,
+      resolveRoutePoint,
+      startPoint,
+      to
+    ]
   );
 
   const handleBuildRoute = useCallback(() => {
@@ -196,8 +226,62 @@ function App() {
     to,
     startPoint,
     destinationPoint,
-    mode: builtRouteParams?.mode ?? mode
+    mode: builtRouteParams?.mode ?? mode,
+    intermediates: builtRouteParams?.intermediates ?? EMPTY_INTERMEDIATES
   });
+
+  useEffect(() => {
+    const stopIds = pendingStopIdsFromUrlRef.current;
+    if (
+      stopIds.length === 0 ||
+      didRestoreStopsFromUrlRef.current ||
+      routeInfo.status !== 'ready' ||
+      !builtRouteParams ||
+      routeInfo.routePath.length < 2
+    ) {
+      return;
+    }
+
+    didRestoreStopsFromUrlRef.current = true;
+    pendingStopIdsFromUrlRef.current = [];
+
+    let cancelled = false;
+
+    void (async () => {
+      const intermediates = await resolveRouteStopIdsFromUrl(
+        stopIds,
+        routeInfo.interestingPlaces,
+        routeInfo.routePath
+      );
+
+      if (cancelled || intermediates.length === 0) {
+        return;
+      }
+
+      setBuiltRouteParams((previous) =>
+        previous
+          ? {
+              ...previous,
+              intermediates,
+              refreshPlaces: false
+            }
+          : previous
+      );
+      setBuildNonce((previous) => previous + 1);
+      setRouteInfo((previous) => ({
+        ...previous,
+        status: 'loading',
+        distance: '—',
+        duration: '—',
+        elevation: null,
+        errorMessage: undefined
+      }));
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [builtRouteParams, routeInfo.interestingPlaces, routeInfo.routePath, routeInfo.status]);
 
   const handleReset = useCallback(() => {
     dismissRouteStopsHint();
@@ -372,8 +456,8 @@ function App() {
 
     setBuiltRouteParams({
       ...baseRouteParams,
-      origin: from,
-      destination: to,
+      origin: resolveRoutePoint(from, startPoint),
+      destination: resolveRoutePoint(to, destinationPoint),
       mode,
       intermediates: normalizeRouteStops(nextIntermediates),
       refreshPlaces: false
@@ -388,7 +472,7 @@ function App() {
       elevation: null,
       errorMessage: undefined
     }));
-  }, [builtRouteParams, from, mode, routeInfo.routePath, to]);
+  }, [builtRouteParams, destinationPoint, from, mode, resolveRoutePoint, routeInfo.routePath, startPoint, to]);
 
   const handleRemovePlaceFromRoute = useCallback((placeId: string) => {
     if (!builtRouteParams) return;
@@ -475,16 +559,30 @@ function App() {
 
   const handleFromChange = useCallback((value: string) => {
     setFrom(value);
-    if (!value.trim()) {
-      setStartPoint(null);
-    }
+    const normalizedValue = value.trim();
+    setStartPoint((current) => {
+      if (!current) {
+        return current;
+      }
+      if (!normalizedValue) {
+        return null;
+      }
+      return current.address.trim() === normalizedValue ? current : null;
+    });
   }, []);
 
   const handleToChange = useCallback((value: string) => {
     setTo(value);
-    if (!value.trim()) {
-      setDestinationPoint(null);
-    }
+    const normalizedValue = value.trim();
+    setDestinationPoint((current) => {
+      if (!current) {
+        return current;
+      }
+      if (!normalizedValue) {
+        return null;
+      }
+      return current.address.trim() === normalizedValue ? current : null;
+    });
   }, []);
 
   const handleFromPlaceSelect = useCallback((place: PlaceAutocompleteSelection) => {
@@ -640,6 +738,8 @@ function App() {
           onSearchHistorySelect={handleSearchHistorySelect}
           fromSelected={startPoint !== null && Boolean(from.trim())}
           toSelected={destinationPoint !== null && Boolean(to.trim())}
+          fromPoint={startPoint ? { lat: startPoint.lat, lng: startPoint.lng } : null}
+          toPoint={destinationPoint ? { lat: destinationPoint.lat, lng: destinationPoint.lng } : null}
           fromIsCurrentLocation={startPoint?.source === 'current-location'}
           toIsCurrentLocation={destinationPoint?.source === 'current-location'}
           hasDuplicateRouteEndpoints={hasDuplicateRouteEndpoints}

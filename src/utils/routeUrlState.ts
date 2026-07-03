@@ -13,6 +13,9 @@ export const ROUTE_URL_PARAM_FROM_LNG = 'fromLng';
 export const ROUTE_URL_PARAM_TO_LAT = 'toLat';
 export const ROUTE_URL_PARAM_TO_LNG = 'toLng';
 export const ROUTE_URL_PARAM_MODE = 'mode';
+export const ROUTE_URL_PARAM_STOPS = 'stops';
+
+const MAX_ROUTE_STOPS_IN_URL = 10;
 
 const ROUTE_URL_PARAM_KEYS = [
   ROUTE_URL_PARAM_FROM,
@@ -21,7 +24,8 @@ const ROUTE_URL_PARAM_KEYS = [
   ROUTE_URL_PARAM_FROM_LNG,
   ROUTE_URL_PARAM_TO_LAT,
   ROUTE_URL_PARAM_TO_LNG,
-  ROUTE_URL_PARAM_MODE
+  ROUTE_URL_PARAM_MODE,
+  ROUTE_URL_PARAM_STOPS
 ] as const;
 
 export type RouteEndpointsUrlState = {
@@ -32,6 +36,7 @@ export type RouteEndpointsUrlState = {
   toLat?: number;
   toLng?: number;
   mode?: ActivityMode;
+  stopIds?: string[];
 };
 
 export type RouteFormUrlInitialState = {
@@ -40,8 +45,33 @@ export type RouteFormUrlInitialState = {
   startPoint: { lat: number; lng: number; address: string } | null;
   destinationPoint: { lat: number; lng: number; address: string } | null;
   mode: ActivityMode;
+  stopIds: string[];
   shouldAutoBuild: boolean;
 };
+
+function parseStopIdsFromUrl(params: URLSearchParams): string[] {
+  const stopsParam = params.get(ROUTE_URL_PARAM_STOPS)?.trim();
+  if (!stopsParam) {
+    return [];
+  }
+
+  const seen = new Set<string>();
+  const stopIds: string[] = [];
+
+  for (const rawId of stopsParam.split(',')) {
+    const id = rawId.trim();
+    if (!id || seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    stopIds.push(id);
+    if (stopIds.length >= MAX_ROUTE_STOPS_IN_URL) {
+      break;
+    }
+  }
+
+  return stopIds;
+}
 
 function parseEndpointPoint(
   address: string,
@@ -98,9 +128,12 @@ export function getInitialRouteFormStateFromUrl(): RouteFormUrlInitialState {
       startPoint: null,
       destinationPoint: null,
       mode: 'walk',
+      stopIds: [],
       shouldAutoBuild: false
     };
   }
+
+  const params = new URLSearchParams(globalThis.location?.search ?? '');
 
   return {
     from: route.from,
@@ -108,6 +141,7 @@ export function getInitialRouteFormStateFromUrl(): RouteFormUrlInitialState {
     startPoint: parseEndpointPoint(route.from, route.fromLat ?? null, route.fromLng ?? null),
     destinationPoint: parseEndpointPoint(route.to, route.toLat ?? null, route.toLng ?? null),
     mode: route.mode ?? 'walk',
+    stopIds: parseStopIdsFromUrl(params),
     shouldAutoBuild: true
   };
 }
@@ -137,6 +171,13 @@ export function writeRouteEndpointsToUrl(state: RouteEndpointsUrlState): void {
       params.set(ROUTE_URL_PARAM_MODE, state.mode);
     } else {
       params.delete(ROUTE_URL_PARAM_MODE);
+    }
+
+    const stopIds = state.stopIds?.filter((id) => id.trim().length > 0).slice(0, MAX_ROUTE_STOPS_IN_URL) ?? [];
+    if (stopIds.length > 0) {
+      params.set(ROUTE_URL_PARAM_STOPS, stopIds.join(','));
+    } else {
+      params.delete(ROUTE_URL_PARAM_STOPS);
     }
   });
 }
