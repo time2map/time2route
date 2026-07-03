@@ -344,6 +344,27 @@ export function useMapClickHandling({
     suppressMapPickUntilRef.current = Date.now() + MAP_CLICK_SUPPRESS_MS;
   }, []);
 
+  const clearMapClickSuppression = useCallback(() => {
+    ignoreNextMapPickClickRef.current = false;
+    suppressMapPickUntilRef.current = 0;
+  }, []);
+
+  useEffect(() => {
+    const handleReturnToApp = () => {
+      if (document.visibilityState === 'visible') {
+        clearMapClickSuppression();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleReturnToApp);
+    window.addEventListener('focus', clearMapClickSuppression);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleReturnToApp);
+      window.removeEventListener('focus', clearMapClickSuppression);
+    };
+  }, [clearMapClickSuppression]);
+
   return {
     mapPick,
     isPickResolving,

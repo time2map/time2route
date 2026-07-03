@@ -38,11 +38,6 @@ function renderThumbContent(params: {
   return getCategoryThumbMarkup(params.category);
 }
 
-function renderRatingMarkup(rating?: number): string {
-  if (typeof rating !== 'number') return '';
-  return `<span class="popup-rating"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.26 6.9.6-5.2 4.52 1.6 6.74L12 16.9l-6.2 3.22 1.6-6.74-5.2-4.52 6.9-.6L12 2z"/></svg>${rating.toFixed(1)}</span>`;
-}
-
 function renderDistanceMarkup(distanceLabel: string | null): string {
   if (!distanceLabel) return '';
   return `<div class="popup-distance"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 20 18 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6 10l4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14 18l4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>${escapePlaceHtml(distanceLabel)}</div>`;
@@ -70,7 +65,6 @@ export function createPlaceMapPopup(params: PlaceMapPopupParams): HTMLDivElement
     <div class="popup-body">
       <div class="popup-header">
         <span class="popup-name">${escapePlaceHtml(place.name)}</span>
-        ${renderRatingMarkup(place.rating)}
       </div>
       <div class="popup-category">${escapePlaceHtml(formatPlaceTypeLabel(place.primaryType) || categoryMeta.label)}</div>
       ${renderDistanceMarkup(distanceLabel)}

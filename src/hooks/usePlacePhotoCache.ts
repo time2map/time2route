@@ -8,6 +8,9 @@ export type PlacePhotoState =
   | { status: 'empty' }
   | { status: 'error' };
 
+const photoUrlByNameCache = new Map<string, string>();
+const emptyPhotoNames = new Set<string>();
+
 export function getPlacePhotoViewState(
   cache: Record<string, PlacePhotoState>,
   placeId: string
@@ -50,7 +53,12 @@ export function usePlacePhotoCache(
 
     const photoName = activePlace.photos?.[0]?.name;
     const cached = placePhotoCacheRef.current[activePlace.id];
-    if (cached?.status === 'loading' || cached?.status === 'loaded') {
+    if (
+      cached?.status === 'loading' ||
+      cached?.status === 'loaded' ||
+      cached?.status === 'empty' ||
+      cached?.status === 'error'
+    ) {
       return;
     }
 
@@ -75,9 +83,18 @@ export function usePlacePhotoCache(
       if (cancelled) return;
 
       if (!photoName) {
-        if (cached?.status !== 'empty' && cached?.status !== 'error') {
-          savePhotoState({ status: 'empty' });
-        }
+        savePhotoState({ status: 'empty' });
+        return;
+      }
+
+      const cachedPhotoUrl = photoUrlByNameCache.get(photoName);
+      if (cachedPhotoUrl) {
+        savePhotoState({ status: 'loaded', photoUrl: cachedPhotoUrl });
+        return;
+      }
+
+      if (emptyPhotoNames.has(photoName)) {
+        savePhotoState({ status: 'empty' });
         return;
       }
 
@@ -97,7 +114,14 @@ export function usePlacePhotoCache(
 
         if (cancelled) return;
 
-        savePhotoState(photoUrl ? { status: 'loaded', photoUrl } : { status: 'empty' });
+        if (photoUrl) {
+          photoUrlByNameCache.set(photoName, photoUrl);
+          savePhotoState({ status: 'loaded', photoUrl });
+          return;
+        }
+
+        emptyPhotoNames.add(photoName);
+        savePhotoState({ status: 'empty' });
       } catch {
         if (cancelled) return;
 

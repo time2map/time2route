@@ -6,8 +6,6 @@ const NEARBY_FIELD_MASK = [
   'places.displayName',
   'places.location',
   'places.primaryType',
-  'places.rating',
-  'places.userRatingCount',
   'places.photos.name'
 ].join(',');
 
@@ -15,8 +13,6 @@ const PLACE_DETAIL_FIELDS = [
   'id',
   'displayName',
   'location',
-  'rating',
-  'userRatingCount',
   'photos',
   'primaryType'
 ] as const;
@@ -66,8 +62,6 @@ function rawPlaceToInterestingPlace(
     lat: raw.location?.latitude ?? fallback.lat,
     lng: raw.location?.longitude ?? fallback.lng,
     primaryType: raw.primaryType,
-    rating: raw.rating,
-    userRatingCount: raw.userRatingCount,
     photos: raw.photos
   };
 }
@@ -98,9 +92,6 @@ export async function fetchInterestingPlaceById(
     lat: location?.lat() ?? fallback.lat,
     lng: location?.lng() ?? fallback.lng,
     primaryType: place.primaryType ?? undefined,
-    rating: typeof place.rating === 'number' ? place.rating : undefined,
-    userRatingCount:
-      typeof place.userRatingCount === 'number' ? place.userRatingCount : undefined,
     photos: photos.length > 0 ? photos : undefined
   };
 }
@@ -147,8 +138,7 @@ export async function enrichInterestingPlace(
   fallback: InterestingPlace,
   apiKey?: string
 ): Promise<InterestingPlace> {
-  const hasMedia =
-    typeof fallback.rating === 'number' || (fallback.photos?.length ?? 0) > 0;
+  const hasMedia = (fallback.photos?.length ?? 0) > 0;
   if (hasMedia) {
     return fallback;
   }

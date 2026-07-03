@@ -207,10 +207,14 @@ export function MapPane(props: Readonly<MapPaneProps>) {
 
   useEndpointMarkers({
     map,
+    isReady,
+    routeBuilt,
     elevationChartFocused,
     routeStatus,
     startPoint,
-    destinationPoint
+    destinationPoint,
+    onMapPickSetStart,
+    onMapPickSetDestination
   });
 
   useMapPickPopup({

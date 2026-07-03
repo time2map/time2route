@@ -10,3 +10,8 @@ export function resolveGoogleMapId(configured?: string): string {
   const trimmed = configured?.trim();
   return trimmed || DEMO_GOOGLE_MAP_ID;
 }
+
+/** Draw search-radius circles after route place search (debug). Set VITE_SHOW_NEARBY_SEARCH_CIRCLES=true in .env */
+export function isNearbySearchCirclesEnabled(): boolean {
+  return import.meta.env.VITE_SHOW_NEARBY_SEARCH_CIRCLES === 'true';
+}

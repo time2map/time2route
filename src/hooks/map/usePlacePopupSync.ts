@@ -121,6 +121,7 @@ export function usePlacePopupSync({
 
       if (action === 'open-gmaps') {
         globalThis.open(getGoogleMapsPlaceUrl(place), '_blank', 'noreferrer');
+        closePlacePopup();
       }
     },
     [closePlacePopup, intermediates, onAddPlaceToRoute, onRemovePlaceFromRoute]

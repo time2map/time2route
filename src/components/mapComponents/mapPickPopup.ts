@@ -70,20 +70,18 @@ function createMapPickPopup(params: {
     ${renderPickActionsMarkup(routeBuilt, isAddedToRoute)}
   `;
 
-  const stopMapClickThrough = (event: Event) => {
-    event.stopPropagation();
-    onSuppressMapClick?.();
-  };
-
   popup.addEventListener('click', (event) => {
     event.stopPropagation();
-    onSuppressMapClick?.();
 
     const target = (event.target as HTMLElement).closest('[data-action]') as HTMLElement | null;
     if (!target) return;
 
     const action = target.dataset.action as MapPickPopupAction | undefined;
     if (!action) return;
+
+    if (action !== 'open-gmaps') {
+      onSuppressMapClick?.();
+    }
 
     if (
       action === 'close' ||
@@ -97,7 +95,20 @@ function createMapPickPopup(params: {
   });
 
   for (const eventName of ['touchstart', 'touchend', 'pointerdown', 'mousedown'] as const) {
-    popup.addEventListener(eventName, stopMapClickThrough, CAPTURE_EVENT_OPTIONS);
+    popup.addEventListener(eventName, (event) => {
+      event.stopPropagation();
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        onSuppressMapClick?.();
+        return;
+      }
+
+      const actionEl = target.closest('[data-action]');
+      const action = actionEl?.getAttribute('data-action');
+      if (action !== 'open-gmaps') {
+        onSuppressMapClick?.();
+      }
+    }, CAPTURE_EVENT_OPTIONS);
   }
 
   return popup;

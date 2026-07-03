@@ -4,7 +4,7 @@ import { getCustomRouteStops, routeStopToInterestingPlace } from '../components/
 import type { InterestingPlace, RouteIntermediatePoint } from '../utils/types';
 
 function needsPlaceEnrichment(place: InterestingPlace): boolean {
-  return typeof place.rating !== 'number' && (place.photos?.length ?? 0) === 0;
+  return (place.photos?.length ?? 0) === 0;
 }
 
 export function useCustomRouteStopDetails(intermediates: RouteIntermediatePoint[], routePlaces: InterestingPlace[]) {

@@ -26,8 +26,6 @@ export type InterestingPlace = {
   lng: number
   routeOrderM?: number
   primaryType?: string
-  rating?: number
-  userRatingCount?: number
   distanceToRouteM?: number
   score?: number
   photos?: Array<{
@@ -45,8 +43,6 @@ export type PlaceCandidate = {
   name: string;
   position: LatLng;
   primaryType?: string;
-  rating?: number;
-  userRatingCount?: number;
   photos?: Array<{
     name: string;
   }>;

@@ -1,4 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { isNearbySearchCirclesEnabled } from './mapPaneConstants';
+import {
+  clearNearbySearchRadiusCircles,
+  renderNearbySearchRadiusCircles
+} from '../../components/mapComponents/nearbySearchRadiusCircles';
 import {
   buildAndDrawRoute,
   clearRouteFromMap,
@@ -98,7 +103,13 @@ export function useRouteBuilder({
   lastRoutePathRef
 }: UseRouteBuilderParams) {
   const [distanceLabel, setDistanceLabel] = useState('—');
+  const searchRadiusCirclesRef = useRef<google.maps.Circle[]>([]);
   const { showErrorToast } = useErrorToast();
+
+  const clearSearchRadiusCircles = () => {
+    clearNearbySearchRadiusCircles(searchRadiusCirclesRef.current);
+    searchRadiusCirclesRef.current = [];
+  };
 
   useEffect(() => {
     if (!map) return;
@@ -108,12 +119,14 @@ export function useRouteBuilder({
       clearPlaceMarkers();
       clearCustomRouteStopMarkers();
       clearRouteProgressHighlight();
+      clearSearchRadiusCircles();
       clearRouteFromMap();
       return;
     }
 
     if (isEmptyRoutePoint(origin) || isEmptyRoutePoint(destination)) {
       clearPlaceMarkers();
+      clearSearchRadiusCircles();
       onRouteInfoChange({
         status: 'idle',
         distance: '—',
@@ -149,28 +162,51 @@ export function useRouteBuilder({
         lastRoutePathRef.current = routePath;
         fitRoute(routePath);
 
+        const routeDistanceMeters = result.distanceMeters;
+
         const applyRouteInfo = (elevation: ElevationStats | null) => {
-          const encodedPolyline = result.encodedPolyline;
           const placeSearchParams =
-            refreshPlaces && encodedPolyline && apiKey && routePath.length > 1
-              ? { encodedPolyline, apiKey }
+            refreshPlaces &&
+            apiKey &&
+            routePath.length > 1 &&
+            routeDistanceMeters != null &&
+            routeDistanceMeters > 0
+              ? {
+                  routePath,
+                  routeDistanceMeters,
+                  apiKey,
+                  activityMode: mode
+                }
               : null;
 
           const placesPromise = placeSearchParams
               ? searchPlacesAlongRoute({
                   ...placeSearchParams,
-                  languageCode: 'en'
+                  languageCode: 'en',
+                  regionCode: 'ES'
                 })
-                  .then((rawPlaces) =>
-                    filterPlacesNearRoute({
+                  .then(({ places: rawPlaces, searchCircles }) => {
+                    if (!disposed) {
+                      clearSearchRadiusCircles();
+                      if (isNearbySearchCirclesEnabled()) {
+                        searchRadiusCirclesRef.current = renderNearbySearchRadiusCircles(
+                          map,
+                          searchCircles
+                        );
+                      }
+                    }
+                    return filterPlacesNearRoute({
                       places: rawPlaces,
                       routePath,
                       activityMode: mode
-                    })
-                  )
+                    });
+                  })
                   .catch((error: unknown) => {
                     const message = error instanceof Error ? error.message : 'Places search failed';
                     console.error(message);
+                    if (!disposed) {
+                      clearSearchRadiusCircles();
+                    }
                     return [];
                   })
               : Promise.resolve(
@@ -249,6 +285,7 @@ export function useRouteBuilder({
         const message = error instanceof Error ? error.message : 'Route build failed';
         console.error(message);
         clearPlaceMarkers();
+        clearSearchRadiusCircles();
         clearRouteProgressHighlight();
         clearRouteFromMap();
         setDistanceLabel('—');
@@ -265,6 +302,7 @@ export function useRouteBuilder({
 
     return () => {
       disposed = true;
+      clearSearchRadiusCircles();
     };
   }, [
     apiKey,

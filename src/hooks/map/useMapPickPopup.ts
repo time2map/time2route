@@ -60,9 +60,8 @@ export function useMapPickPopup({
 
   const handlePickOpenGmaps = useCallback(() => {
     if (!mapPick) return;
-    ignoreNextClick();
     globalThis.open(getGoogleMapsUrlFromMapPick(mapPick), '_blank', 'noreferrer');
-  }, [ignoreNextClick, mapPick]);
+  }, [mapPick]);
 
   const mapPickAddedToRoute = Boolean(
     mapPick?.placeId && intermediates.some((stop) => stop.id === mapPick.placeId)

@@ -3,19 +3,62 @@ import { getDistanceAlongPolylineMeters, polylineLengthMeters } from './routePol
 import type { ActivityMode, InterestingPlace, LatLng, PlaceCandidate } from './types';
 
 const EXCLUDED_PRIMARY_TYPES = new Set(['cafe', 'restaurant']);
-const MAX_PLACES = 20;
-const TARGET_PLACE_COUNT = 10;
-/** Used only when the primary corridor filter returns no places. */
-const FALLBACK_MAX_DISTANCE_M = 2000;
+const MAX_PLACES = 40;
+const TARGET_PLACE_COUNT = 20;
+const SHORT_ROUTE_FILTER_DISTANCE_M = 1000;
+const WALK_SHORT_MAX_DISTANCE_M = 120;
+const WALK_MAX_DISTANCE_FROM_ROUTE_M = 450;
+const BIKE_MAX_DISTANCE_FROM_ROUTE_M = 900;
+const FALLBACK_MAX_DISTANCE_M = BIKE_MAX_DISTANCE_FROM_ROUTE_M;
 
-const WALK_BASE_DISTANCE_M = 450;
-const BIKE_BASE_DISTANCE_M = 800;
-const WALK_MAX_DISTANCE_M = 1200;
-const BIKE_MAX_DISTANCE_M = 2000;
-/** Below this route length, use base corridor width only. */
-const ROUTE_SCALE_START_KM = 12;
-/** At this length and beyond, use max corridor width. */
-const ROUTE_SCALE_END_KM = 80;
+const SCENIC_TYPE_SCORE: Record<string, number> = {
+  observation_deck: 50,
+  tourist_attraction: 45,
+  park: 42,
+  garden: 40,
+  botanical_garden: 38,
+  plaza: 36,
+  monument: 34,
+  historical_landmark: 32,
+  amphitheatre: 30,
+  performing_arts_theater: 22,
+  church: 20,
+  synagogue: 20,
+  mosque: 20,
+  art_gallery: 8,
+  museum: 5
+};
+
+const DEPRIORITIZED_MUSEUM_TYPES = new Set([
+  'museum',
+  'art_museum',
+  'history_museum',
+  'art_gallery'
+]);
+
+function computePlacePreferenceScore(candidate: PlaceCandidate): number {
+  const primaryType = candidate.primaryType ?? '';
+  const typeScore = SCENIC_TYPE_SCORE[primaryType] ?? 15;
+  const museumPenalty = DEPRIORITIZED_MUSEUM_TYPES.has(primaryType) ? 12 : 0;
+  const photoBonus = candidate.photos?.length ? 4 : 0;
+  const distancePenalty = candidate.distanceToRouteM / 35;
+
+  return typeScore - museumPenalty + photoBonus - distancePenalty;
+}
+
+function comparePlaceCandidates(): (
+  first: PlaceCandidate,
+  second: PlaceCandidate
+) => number {
+  return (first, second) => {
+    const scoreDiff = computePlacePreferenceScore(second) - computePlacePreferenceScore(first);
+    if (scoreDiff !== 0) {
+      return scoreDiff;
+    }
+
+    return first.distanceToRouteM - second.distanceToRouteM;
+  };
+}
 
 function shouldShowPlace(place: Pick<InterestingPlace, 'primaryType'>): boolean {
   if (!place.primaryType) {
@@ -25,22 +68,20 @@ function shouldShowPlace(place: Pick<InterestingPlace, 'primaryType'>): boolean 
   return !EXCLUDED_PRIMARY_TYPES.has(place.primaryType);
 }
 
-/** Max distance from route polyline for a place to be included (scales up on long routes). */
+/** Max distance from route polyline for a place to be included. */
 export function getMaxDistanceFromRouteMeters(
   routeLengthMeters: number,
   activityMode: ActivityMode
 ): number {
-  const base = activityMode === 'bike' ? BIKE_BASE_DISTANCE_M : WALK_BASE_DISTANCE_M;
-  const max = activityMode === 'bike' ? BIKE_MAX_DISTANCE_M : WALK_MAX_DISTANCE_M;
-  const routeKm = Math.max(routeLengthMeters, 0) / 1000;
-
-  if (routeKm <= ROUTE_SCALE_START_KM) {
-    return base;
+  if (activityMode === 'bike') {
+    return BIKE_MAX_DISTANCE_FROM_ROUTE_M;
   }
 
-  const spanKm = ROUTE_SCALE_END_KM - ROUTE_SCALE_START_KM;
-  const t = spanKm > 0 ? Math.min(1, (routeKm - ROUTE_SCALE_START_KM) / spanKm) : 1;
-  return Math.round(base + (max - base) * t);
+  if (routeLengthMeters <= SHORT_ROUTE_FILTER_DISTANCE_M) {
+    return WALK_SHORT_MAX_DISTANCE_M;
+  }
+
+  return WALK_MAX_DISTANCE_FROM_ROUTE_M;
 }
 
 export function filterPlacesNearRoute(params: {
@@ -59,27 +100,34 @@ export function filterPlacesNearRoute(params: {
 
   const candidates = places.map((place) => rawPlaceToCandidate(place, routePath));
 
-  const selected = selectPlacesNearRoute(candidates, maxDistanceM);
+  const selected = selectPlacesNearRoute(
+    candidates,
+    maxDistanceM,
+    comparePlaceCandidates()
+  );
 
   return finalizeInterestingPlaces(selected, routePath);
 }
 
 function selectPlacesNearRoute(
   candidates: PlaceCandidate[],
-  maxDistanceM: number
+  maxDistanceM: number,
+  compareCandidates: (first: PlaceCandidate, second: PlaceCandidate) => number
 ): PlaceCandidate[] {
   const eligible = candidates.filter(shouldShowPlace);
   const inCorridor = eligible
     .filter((place) => place.distanceToRouteM <= maxDistanceM)
-    .sort((first, second) => first.distanceToRouteM - second.distanceToRouteM);
+    .sort(compareCandidates);
 
   if (inCorridor.length > 0) {
     return inCorridor;
   }
 
+  const fallbackMaxDistanceM = Math.max(FALLBACK_MAX_DISTANCE_M, maxDistanceM);
+
   return eligible
-    .filter((place) => place.distanceToRouteM <= FALLBACK_MAX_DISTANCE_M)
-    .sort((first, second) => first.distanceToRouteM - second.distanceToRouteM)
+    .filter((place) => place.distanceToRouteM <= fallbackMaxDistanceM)
+    .sort(compareCandidates)
     .slice(0, TARGET_PLACE_COUNT);
 }
 
@@ -94,8 +142,6 @@ function rawPlaceToCandidate(place: RawPlace, routePath: LatLng[]): PlaceCandida
     name: place.displayName?.text ?? 'Place',
     position,
     primaryType: place.primaryType,
-    rating: place.rating,
-    userRatingCount: place.userRatingCount,
     photos: place.photos,
     distanceToRouteM: getDistanceToPolylineMeters(position, routePath),
     score: 0
@@ -127,7 +173,7 @@ function finalizeInterestingPlaces(
 ): InterestingPlace[] {
   return candidates
     .slice()
-    .sort((first, second) => first.distanceToRouteM - second.distanceToRouteM)
+    .sort(comparePlaceCandidates())
     .slice(0, MAX_PLACES)
     .map((place) => ({
       id: place.id,
@@ -135,12 +181,10 @@ function finalizeInterestingPlaces(
       lat: place.position.lat,
       lng: place.position.lng,
       primaryType: place.primaryType,
-      rating: place.rating,
-      userRatingCount: place.userRatingCount,
       photos: place.photos,
       distanceToRouteM: Math.round(place.distanceToRouteM),
       routeOrderM: Math.round(getDistanceAlongPolylineMeters(place.position, routePath)),
-      score: place.score
+      score: Math.round(computePlacePreferenceScore(place) * 10) / 10
     }));
 }
 

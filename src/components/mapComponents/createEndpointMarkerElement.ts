@@ -1,7 +1,12 @@
-export function createEndpointMarkerElement(params: { variant: 'start' | 'destination'; address: string }): HTMLDivElement {
+export function createEndpointMarkerElement(params: {
+  variant: 'start' | 'destination';
+  address: string;
+  draggable: boolean;
+}): HTMLDivElement {
   const element = document.createElement('div');
   const title = params.variant === 'start' ? 'Start' : 'Destination';
-  element.className = `route-endpoint-marker ${params.variant}`;
+  const lockedClassName = params.draggable ? '' : ' route-endpoint-marker--locked';
+  element.className = `route-endpoint-marker ${params.variant}${lockedClassName}`;
   element.innerHTML = `
     <div class="route-endpoint-popup">
       <div class="route-endpoint-title">${title}</div>
