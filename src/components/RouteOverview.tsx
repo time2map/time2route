@@ -1,3 +1,4 @@
+import { CopyRouteLinkButton } from './CopyRouteLinkButton';
 import { ElevationProfileChart } from './ElevationProfileChart';
 import { RouteBadges } from './RouteBadges';
 import { RouteSummary } from './RouteSummary';
@@ -24,11 +25,11 @@ type RouteOverviewProps = {
     elevation: ElevationStats | null;
     interestingPlaces: InterestingPlace[];
   };
-  elevationInsight: string;
   onElevationPointHover?: (index: number | null) => void;
   onElevationChartFocusChange?: (focused: boolean) => void;
   onElevationPointClick?: (index: number) => void;
   onReset?: () => void;
+  hideResetControls?: boolean;
 };
 
 export function RouteOverview({
@@ -42,11 +43,11 @@ export function RouteOverview({
   showRouteError,
   errorMessage,
   routeInfo,
-  elevationInsight,
   onElevationPointHover,
   onElevationChartFocusChange,
   onElevationPointClick,
-  onReset
+  onReset,
+  hideResetControls = false
 }: Readonly<RouteOverviewProps>) {
   if (showRouteSkeleton) {
     return <RouteSummarySkeleton />;
@@ -87,7 +88,7 @@ export function RouteOverview({
           onChartFocusChange={variant === 'desktop' ? onElevationChartFocusChange : undefined}
           onPointClick={variant === 'desktop' ? onElevationPointClick : undefined}
         />
-        <p className="elevation-insight">{elevationInsight}</p>
+        {!hideResetControls ? <CopyRouteLinkButton /> : null}
       </div>
     </>
   );

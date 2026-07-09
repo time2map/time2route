@@ -189,7 +189,7 @@ export function Sidebar(props: Readonly<SidebarProps>) {
     showRouteError: viewModel.showRouteError,
     errorMessage: routeInfo.errorMessage,
     routeInfo,
-    elevationInsight: viewModel.elevationInsight,
+    hideResetControls,
     onElevationPointHover,
     onElevationChartFocusChange,
     onElevationPointClick

@@ -1098,6 +1098,14 @@
   opacity: 0.9;
 }
 
+.sidebar-route-reset-btn {
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 20px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+}
+
 .ghost-btn {
   margin-top: 8px;
   padding: 11px;
@@ -1287,6 +1295,124 @@
   padding: 10px 12px;
   background: var(--accent-tint);
   border-radius: var(--radius-sm);
+}
+
+.copy-route-link-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--accent-tint);
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.2s ease,
+    box-shadow 0.25s ease;
+}
+
+.copy-route-link-btn:hover:not(:disabled) {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.copy-route-link-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.copy-route-link-btn:disabled {
+  cursor: wait;
+  opacity: 0.92;
+}
+
+.copy-route-link-btn-icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  animation: copy-route-link-icon-in 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.copy-route-link-btn-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.copy-route-link-btn-label {
+  transition: opacity 0.2s ease;
+}
+
+.copy-route-link-btn--copying {
+  border-color: var(--border-strong);
+  background: var(--bg);
+}
+
+.copy-route-link-btn--copied {
+  border-color: var(--green);
+  background: var(--green-light, color-mix(in srgb, var(--green) 18%, transparent));
+  color: var(--text-strong);
+  animation: copy-route-link-success 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.copy-route-link-btn--error {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
+  color: var(--bad);
+}
+
+.copy-route-link-spinner {
+  animation: copy-route-link-spin 0.75s linear infinite;
+}
+
+@keyframes copy-route-link-icon-in {
+  from {
+    opacity: 0;
+    transform: scale(0.72) rotate(-12deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes copy-route-link-success {
+  0% {
+    transform: scale(0.98);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 35%, transparent);
+  }
+
+  45% {
+    transform: scale(1.02);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--green) 0%, transparent);
+  }
+
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes copy-route-link-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .places-title {

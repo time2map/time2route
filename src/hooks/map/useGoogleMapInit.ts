@@ -10,17 +10,6 @@ type UseGoogleMapInitParams = {
   onMapReady?: (map: google.maps.Map) => void;
 };
 
-function resolveMapGestureHandling(): 'greedy' | 'cooperative' {
-  if (globalThis.window === undefined) {
-    return 'greedy';
-  }
-
-  const isMobileViewport = globalThis.window.matchMedia('(max-width: 768px)').matches;
-  const isTouchPointer = globalThis.window.matchMedia('(pointer: coarse)').matches;
-
-  return isMobileViewport || isTouchPointer ? 'cooperative' : 'greedy';
-}
-
 export function useGoogleMapInit({ apiKey, mapId, onMapReady }: UseGoogleMapInitParams) {
   const { loadGoogleMapsApi, getGoogleMapsNamespace } = useMapPaneMarkers();
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -40,7 +29,6 @@ export function useGoogleMapInit({ apiKey, mapId, onMapReady }: UseGoogleMapInit
         if (!mapsApi) return;
 
         const urlViewport = readMapViewportFromUrl();
-        const gestureHandling = resolveMapGestureHandling();
 
         mapRef.current ??= new mapsApi.Map(mapContainerRef.current, {
           center: urlViewport ?? DEFAULT_MAP_CENTER,
@@ -58,7 +46,7 @@ export function useGoogleMapInit({ apiKey, mapId, onMapReady }: UseGoogleMapInit
           clickableIcons: true,
           draggable: true,
           scrollwheel: true,
-          gestureHandling
+          gestureHandling: 'greedy'
         });
         bindMapViewportBounds(mapRef.current);
         const instance = mapRef.current;

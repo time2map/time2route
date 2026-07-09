@@ -8,9 +8,6 @@ type DesktopRouteSectionProps = {
 export function DesktopRouteSection({ overview, onReset }: Readonly<DesktopRouteSectionProps>) {
   return (
     <div className="sidebar-section state-route">
-      {/* <div className="route-header">
-        <span className="sidebar-title">Shortest route</span>
-      </div> */}
 
       <div className="sidebar-scroll">
         <div className="sidebar-tab-content active">
@@ -18,7 +15,7 @@ export function DesktopRouteSection({ overview, onReset }: Readonly<DesktopRoute
 
           {onReset && (
             <button
-              className="cta-btn"
+              className="cta-btn sidebar-route-reset-btn"
               type="button"
               onClick={onReset}>
               Plan new route

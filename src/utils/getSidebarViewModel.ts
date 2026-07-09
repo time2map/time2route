@@ -1,4 +1,3 @@
-import { getElevationInsight } from './elevationUtils';
 import type { ActivityMode, ElevationStats, InterestingPlace } from './types';
 
 type SidebarViewModelInput = {
@@ -37,9 +36,6 @@ export function getSidebarViewModel({
   const showRouteSkeleton =
     routeBuilt && Boolean(from.trim()) && Boolean(to.trim()) && routeInfo.status === 'loading';
   const showRouteError = routeInfo.status === 'error';
-  const elevationInsight = routeInfo.elevation
-    ? getElevationInsight(routeInfo.elevation)
-    : 'Elevation data will be available after route build.';
   const sheetTitle = routeBuilt ? 'Shortest route' : 'Plan your route';
 
   return {
@@ -53,7 +49,6 @@ export function getSidebarViewModel({
     bestForLabel,
     showRouteSkeleton,
     showRouteError,
-    elevationInsight,
     sheetTitle
   };
 }
