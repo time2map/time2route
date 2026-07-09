@@ -60,6 +60,32 @@ export type DetectUserLocationOptions = {
   ipOnly?: boolean;
 };
 
+const GEOAPIFY_FALLBACK_DELAY_MS = 4_000;
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    globalThis.setTimeout(resolve, ms);
+  });
+}
+
+async function getBrowserLocationWithGeoapifyRace(): Promise<UserLocation> {
+  try {
+    return await Promise.race([
+      getBrowserLocation(),
+      delay(GEOAPIFY_FALLBACK_DELAY_MS).then(() => getUserLocationByGeoapifyIp())
+    ]);
+  } catch (firstError) {
+    console.warn('Fast geolocation fallback failed, retrying browser geolocation:', firstError);
+
+    try {
+      return await getBrowserLocation();
+    } catch (browserError) {
+      console.warn('Browser geolocation failed after fallback race, using Geoapify:', browserError);
+      return getUserLocationByGeoapifyIp();
+    }
+  }
+}
+
 export async function detectUserLocation(
   options: DetectUserLocationOptions = {}
 ): Promise<UserLocation> {
@@ -69,19 +95,9 @@ export async function detectUserLocation(
     return getUserLocationByGeoapifyIp();
   }
 
-  try {
-    return await getBrowserLocation();
-  } catch (browserError) {
-    if (!allowGeoapifyFallback) {
-      throw browserError;
-    }
-
-    console.warn('Browser geolocation failed, fallback to Geoapify:', browserError);
-
-    try {
-      return await getUserLocationByGeoapifyIp();
-    } catch (geoapifyError) {
-      throw geoapifyError instanceof Error ? geoapifyError : browserError;
-    }
+  if (allowGeoapifyFallback) {
+    return getBrowserLocationWithGeoapifyRace();
   }
+
+  return getBrowserLocation();
 }

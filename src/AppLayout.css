@@ -1976,6 +1976,20 @@
   height: 20px;
 }
 
+.map-float-btn.is-loading svg {
+  animation: map-location-spin 0.9s linear infinite;
+}
+
+@keyframes map-location-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .map-sheet-location-btn {
   position: absolute;
   top: -52px;

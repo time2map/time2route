@@ -289,6 +289,7 @@ export function Sidebar(props: Readonly<SidebarProps>) {
                 attachedToSheet
                 onClick={onLocateUser}
                 disabled={isLocating}
+                loading={isLocating}
               />
             ) : null
           }

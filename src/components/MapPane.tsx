@@ -287,6 +287,7 @@ export function MapPane(props: Readonly<MapPaneProps>) {
         <MapMyLocationButton
           onClick={onLocateUser}
           disabled={isLocating}
+          loading={isLocating}
         />
       ) : null}
     </div>
