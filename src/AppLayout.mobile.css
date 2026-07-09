@@ -1,7 +1,7 @@
 @media (max-width: 768px) {
   :root {
-    --safe-b: env(safe-area-inset-bottom, 0px);
     --safe-t: env(safe-area-inset-top, 0px);
+    --panel-bottom-extra: 30px;
     --sheet-min: 96px;
     --sheet-max: min(82vh, 720px);
   }
@@ -45,7 +45,7 @@
     background: var(--surface);
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.5);
-    padding-bottom: var(--safe-b);
+    padding-bottom: calc(var(--safe-b) + var(--panel-bottom-extra));
   }
 
   .sidebar-mobile-sheet-handle {
@@ -117,7 +117,7 @@
     overflow-x: hidden;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    padding: 8px 5px calc(12px + var(--safe-b));
+    padding: 8px 5px calc(12px + var(--safe-b) + var(--panel-bottom-extra));
   }
 
   .sidebar-mobile-form.is-sheet-expanding > :not(.sheet-location-drag-group) {

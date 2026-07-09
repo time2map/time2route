@@ -62,6 +62,8 @@
   --orange-light: var(--amber-bg);
   --bad: var(--red);
   --blue-glass: color-mix(in srgb, var(--blue) 18%, transparent);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --panel-bottom-extra: 18px;
 }
 
 .app-shell {
@@ -312,7 +314,7 @@
 }
 
 .sidebar-tab-content {
-  padding: 12px 12px;
+  padding: 12px 12px calc(12px + var(--safe-b) + var(--panel-bottom-extra));
   display: flex;
   flex-direction: column;
   gap: 8px;
