@@ -10,6 +10,39 @@ type UseGoogleMapInitParams = {
   onMapReady?: (map: google.maps.Map) => void;
 };
 
+const MAP_INTERACTION_OPTIONS = {
+  draggable: true,
+  scrollwheel: true,
+  gestureHandling: 'greedy' as const,
+  disableDoubleClickZoom: false
+};
+
+function isRunningInIframe(): boolean {
+  try {
+    return globalThis.self !== globalThis.top;
+  } catch {
+    return true;
+  }
+}
+
+function forceGreedyMapGestures(map: google.maps.Map): void {
+  map.setOptions(MAP_INTERACTION_OPTIONS);
+}
+
+function bindGreedyGestureEnforcement(map: google.maps.Map): void {
+  forceGreedyMapGestures(map);
+
+  if (!isRunningInIframe()) {
+    return;
+  }
+
+  const reapply = () => forceGreedyMapGestures(map);
+  google.maps.event.addListenerOnce(map, 'idle', reapply);
+  google.maps.event.addListenerOnce(map, 'tilesloaded', reapply);
+  globalThis.window.setTimeout(reapply, 0);
+  globalThis.window.setTimeout(reapply, 300);
+}
+
 export function useGoogleMapInit({ apiKey, mapId, onMapReady }: UseGoogleMapInitParams) {
   const { loadGoogleMapsApi, getGoogleMapsNamespace } = useMapPaneMarkers();
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -44,11 +77,10 @@ export function useGoogleMapInit({ apiKey, mapId, onMapReady }: UseGoogleMapInit
           colorScheme: 'DARK',
           mapId,
           clickableIcons: true,
-          draggable: true,
-          scrollwheel: true,
-          gestureHandling: 'greedy'
+          ...MAP_INTERACTION_OPTIONS
         });
         bindMapViewportBounds(mapRef.current);
+        bindGreedyGestureEnforcement(mapRef.current);
         const instance = mapRef.current;
         setMap(instance);
         setIsReady(true);
