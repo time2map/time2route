@@ -29,7 +29,7 @@ function forceGreedyMapGestures(map: google.maps.Map): void {
   map.setOptions(MAP_INTERACTION_OPTIONS);
 }
 
-function bindGreedyGestureEnforcement(map: google.maps.Map): void {
+function bindGreedyGestureEnforcement(map: google.maps.Map, mapsApi: typeof google.maps): void {
   forceGreedyMapGestures(map);
 
   if (!isRunningInIframe()) {
@@ -37,8 +37,8 @@ function bindGreedyGestureEnforcement(map: google.maps.Map): void {
   }
 
   const reapply = () => forceGreedyMapGestures(map);
-  google.maps.event.addListenerOnce(map, 'idle', reapply);
-  google.maps.event.addListenerOnce(map, 'tilesloaded', reapply);
+  mapsApi.event.addListenerOnce(map, 'idle', reapply);
+  mapsApi.event.addListenerOnce(map, 'tilesloaded', reapply);
   globalThis.window.setTimeout(reapply, 0);
   globalThis.window.setTimeout(reapply, 300);
 }
@@ -80,7 +80,7 @@ export function useGoogleMapInit({ apiKey, mapId, onMapReady }: UseGoogleMapInit
           ...MAP_INTERACTION_OPTIONS
         });
         bindMapViewportBounds(mapRef.current);
-        bindGreedyGestureEnforcement(mapRef.current);
+        bindGreedyGestureEnforcement(mapRef.current, mapsApi);
         const instance = mapRef.current;
         setMap(instance);
         setIsReady(true);
