@@ -10,7 +10,7 @@ type UseGoogleMapInitParams = {
   onMapReady?: (map: google.maps.Map) => void;
 };
 
-function resolveMapGestureHandling(): google.maps.GestureHandlingOptions {
+function resolveMapGestureHandling(): 'greedy' | 'cooperative' {
   if (globalThis.window === undefined) {
     return 'greedy';
   }
