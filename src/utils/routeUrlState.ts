@@ -14,6 +14,7 @@ export const ROUTE_URL_PARAM_TO_LAT = 'toLat';
 export const ROUTE_URL_PARAM_TO_LNG = 'toLng';
 export const ROUTE_URL_PARAM_MODE = 'mode';
 export const ROUTE_URL_PARAM_STOPS = 'stops';
+export const ROUTE_URL_PARAM_HIDE_RESET = 'hideReset';
 
 const MAX_ROUTE_STOPS_IN_URL = 10;
 
@@ -48,6 +49,15 @@ export type RouteFormUrlInitialState = {
   stopIds: string[];
   shouldAutoBuild: boolean;
 };
+
+export function shouldHideResetControlsFromUrl(
+  search = globalThis.location?.search ?? ''
+): boolean {
+  const params = new URLSearchParams(search);
+  const value = params.get(ROUTE_URL_PARAM_HIDE_RESET)?.trim().toLowerCase();
+
+  return value === '1' || value === 'true';
+}
 
 function parseStopIdsFromUrl(params: URLSearchParams): string[] {
   const stopsParam = params.get(ROUTE_URL_PARAM_STOPS)?.trim();

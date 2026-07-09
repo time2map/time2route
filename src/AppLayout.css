@@ -806,7 +806,8 @@
     color 0.15s;
 }
 
-.rp-stop:hover .rp-stop-remove {
+.rp-stop:hover .rp-stop-remove,
+.rp-line:hover .rp-stop-remove {
   opacity: 1;
 }
 
@@ -2200,6 +2201,22 @@
 .map-pick-popup-close:hover {
   background: var(--bg);
   color: var(--fg);
+}
+
+.map-pick-popup-photo {
+  width: calc(100% + 28px);
+  height: 112px;
+  margin: -12px -14px 10px;
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+  background: var(--bg);
+}
+
+.map-pick-popup-photo-image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
 }
 
 .map-pick-popup::after {

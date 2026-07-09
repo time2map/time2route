@@ -44,6 +44,8 @@ type RoutePlannerFormProps = {
   alongRoutePlaceIds?: ReadonlySet<string>;
   routePath?: LatLng[];
   onRemoveStop?: (placeId: string) => void;
+  onRemoveStart?: () => void;
+  onRemoveDestination?: () => void;
   onStopHover?: (placeId: string | null) => void;
   onStopClick?: (placeId: string) => void;
   onRoutePointsClick?: () => void;
@@ -104,6 +106,8 @@ export function RoutePlannerForm({
   alongRoutePlaceIds,
   routePath,
   onRemoveStop,
+  onRemoveStart,
+  onRemoveDestination,
   onStopHover,
   onStopClick,
   onRoutePointsClick,
@@ -476,6 +480,8 @@ export function RoutePlannerForm({
         alongRoutePlaceIds={alongRoutePlaceIds}
         routePath={routePath}
         onRemoveStop={onRemoveStop}
+        onRemoveStart={fromPoint ? onRemoveStart : undefined}
+        onRemoveDestination={toPoint ? onRemoveDestination : undefined}
         onStopHover={onStopHover}
         onStopClick={onStopClick}
         onRoutePointsClick={onRoutePointsClick}

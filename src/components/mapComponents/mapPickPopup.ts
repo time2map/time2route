@@ -13,6 +13,8 @@ type SyncMapPickPopupParams = {
   routeBuilt: boolean;
   isAddedToRoute?: boolean;
   marker?: google.maps.marker.AdvancedMarkerElement | null;
+  photoUrl?: string;
+  photoLoading?: boolean;
   onAction: (action: MapPickPopupAction) => void;
   onSuppressMapClick?: () => void;
 };
@@ -43,6 +45,22 @@ function renderPickActionsMarkup(routeBuilt: boolean, isAddedToRoute: boolean): 
   `;
 }
 
+function renderPickPhotoMarkup(params: {
+  photoUrl?: string;
+  photoLoading?: boolean;
+  placeName: string;
+}): string {
+  if (params.photoUrl) {
+    return `<div class="map-pick-popup-photo"><img src="${escapePlaceHtml(params.photoUrl)}" alt="${escapePlaceHtml(params.placeName)}" class="map-pick-popup-photo-image" loading="lazy" /></div>`;
+  }
+
+  if (params.photoLoading) {
+    return '<div class="map-pick-popup-photo"><div class="popup-thumb-skeleton" aria-hidden="true"></div></div>';
+  }
+
+  return '';
+}
+
 const CAPTURE_EVENT_OPTIONS: AddEventListenerOptions = { capture: true };
 
 export function clearMapPickPopup(pinEl: HTMLDivElement): void {
@@ -53,10 +71,12 @@ function createMapPickPopup(params: {
   pick: MapPickPoint;
   routeBuilt: boolean;
   isAddedToRoute: boolean;
+  photoUrl?: string;
+  photoLoading?: boolean;
   onAction: (action: MapPickPopupAction) => void;
   onSuppressMapClick?: () => void;
 }): HTMLDivElement {
-  const { pick, routeBuilt, isAddedToRoute, onAction, onSuppressMapClick } = params;
+  const { pick, routeBuilt, isAddedToRoute, photoUrl, photoLoading, onAction, onSuppressMapClick } = params;
   const addressMarkup = shouldShowPickAddress(pick)
     ? `<div class="map-pick-popup-address">${escapePlaceHtml(pick.address)}</div>`
     : '';
@@ -65,6 +85,7 @@ function createMapPickPopup(params: {
   popup.className = routeBuilt ? 'map-pick-popup map-pick-popup--route' : 'map-pick-popup';
   popup.innerHTML = `
     <button type="button" class="map-pick-popup-close" data-action="close" aria-label="Close popup">×</button>
+    ${renderPickPhotoMarkup({ photoUrl, photoLoading, placeName: pick.name })}
     <div class="map-pick-popup-title">${escapePlaceHtml(pick.name)}</div>
     ${addressMarkup}
     ${renderPickActionsMarkup(routeBuilt, isAddedToRoute)}
@@ -103,8 +124,8 @@ function createMapPickPopup(params: {
         return;
       }
 
-      const actionEl = target.closest('[data-action]');
-      const action = actionEl?.getAttribute('data-action');
+      const actionEl = target.closest('[data-action]') as HTMLElement | null;
+      const action = actionEl?.dataset.action;
       if (action !== 'open-gmaps') {
         onSuppressMapClick?.();
       }
@@ -121,7 +142,8 @@ export function mapPickPointToInterestingPlace(pick: MapPickPoint): InterestingP
     id: placeId,
     name: pick.name,
     lat: pick.lat,
-    lng: pick.lng
+    lng: pick.lng,
+    photos: pick.photos
   };
 }
 
@@ -144,6 +166,8 @@ export function syncMapPickPopupOnPin({
   routeBuilt,
   isAddedToRoute = false,
   marker = null,
+  photoUrl,
+  photoLoading,
   onAction,
   onSuppressMapClick
 }: SyncMapPickPopupParams): void {
@@ -164,6 +188,8 @@ export function syncMapPickPopupOnPin({
       pick,
       routeBuilt,
       isAddedToRoute,
+      photoUrl,
+      photoLoading,
       onAction,
       onSuppressMapClick
     })

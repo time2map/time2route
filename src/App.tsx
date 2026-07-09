@@ -14,13 +14,14 @@ import { useErrorToast } from './context/ErrorToastContext';
 import { useCustomRouteStopDetails } from './hooks/useCustomRouteStopDetails';
 import { useRouteUrlSync } from './hooks/useRouteUrlSync';
 import { getDistanceAlongPolylineMeters } from './utils/routePolyline';
+import { optimizeRoutePointOrder } from './utils/routePointOrder';
 import { sortRouteStopsByPath } from './utils/routeStopOrder';
 import { blurRouteLocationInput } from './utils/locationInputs';
 import { addSearchHistoryEntry } from './utils/searchHistory';
 import { markGreetingCardDismissed } from './utils/greetingCard';
 import { isMobileViewport, type ExpandedSheetSnap } from './utils/mobileRouteSheetSnap';
 import { resolveRouteStopIdsFromUrl } from './utils/routeStopUrlRestore';
-import { getInitialRouteFormStateFromUrl } from './utils/routeUrlState';
+import { getInitialRouteFormStateFromUrl, shouldHideResetControlsFromUrl } from './utils/routeUrlState';
 import { areRouteEndpointsEqual } from './utils/routeEndpoints';
 import type { SearchHistoryEntry } from './utils/searchHistory';
 import type {
@@ -62,7 +63,20 @@ function normalizeRouteStops(stops: RouteIntermediatePoint[]) {
   return stops.slice(0, MAX_ROUTE_STOPS);
 }
 
+function getRouteStopLabel(stop: RouteIntermediatePoint): string {
+  return stop.name || `${stop.lat.toFixed(5)}, ${stop.lng.toFixed(5)}`;
+}
+
+function routeStopToEndpoint(stop: RouteIntermediatePoint): RouteEndpointPoint {
+  return {
+    lat: stop.lat,
+    lng: stop.lng,
+    address: getRouteStopLabel(stop)
+  };
+}
+
 const initialRouteFormState = getInitialRouteFormStateFromUrl();
+const hideResetControls = shouldHideResetControlsFromUrl();
 
 function App() {
   const isOnline = useOnlineStatus();
@@ -440,7 +454,7 @@ function App() {
         ? Math.round(getDistanceAlongPolylineMeters({ lat: place.lat, lng: place.lng }, routePath))
         : undefined);
 
-    const nextIntermediates = sortRouteStopsByPath(
+    let nextIntermediates = sortRouteStopsByPath(
       [
         ...baseRouteParams.intermediates,
         {
@@ -453,11 +467,31 @@ function App() {
       ],
       routePath
     );
+    let nextDestinationPoint = destinationPoint;
+    let nextTo = to;
+
+    const optimizedRoutePoints = optimizeRoutePointOrder({
+      startPoint,
+      destinationPoint,
+      destinationLabel: to,
+      intermediates: nextIntermediates
+    });
+
+    if (optimizedRoutePoints) {
+      nextIntermediates = optimizedRoutePoints.intermediates;
+      nextDestinationPoint = optimizedRoutePoints.destinationPoint;
+      nextTo = optimizedRoutePoints.destinationLabel;
+
+      if (optimizedRoutePoints.changed) {
+        setDestinationPoint(optimizedRoutePoints.destinationPoint);
+        setTo(optimizedRoutePoints.destinationLabel);
+      }
+    }
 
     setBuiltRouteParams({
       ...baseRouteParams,
       origin: resolveRoutePoint(from, startPoint),
-      destination: resolveRoutePoint(to, destinationPoint),
+      destination: resolveRoutePoint(nextTo, nextDestinationPoint),
       mode,
       intermediates: normalizeRouteStops(nextIntermediates),
       refreshPlaces: false
@@ -498,6 +532,74 @@ function App() {
       errorMessage: undefined
     }));
   }, [builtRouteParams]);
+
+  const handleRemoveRouteStart = useCallback(() => {
+    if (!builtRouteParams || !startPoint || builtRouteParams.intermediates.length === 0) {
+      return;
+    }
+
+    const sortedStops = sortRouteStopsByPath(builtRouteParams.intermediates, routeInfo.routePath);
+    const nextStartStop = sortedStops[0];
+    if (!nextStartStop) {
+      return;
+    }
+
+    const nextStartPoint = routeStopToEndpoint(nextStartStop);
+    const nextIntermediates = sortedStops.slice(1);
+
+    setStartPoint(nextStartPoint);
+    setFrom(nextStartPoint.address);
+    setBuiltRouteParams({
+      ...builtRouteParams,
+      origin: { lat: nextStartPoint.lat, lng: nextStartPoint.lng },
+      intermediates: normalizeRouteStops(nextIntermediates),
+      refreshPlaces: false
+    });
+    setBuildNonce((previous) => previous + 1);
+    setRouteBuilt(true);
+    setRouteInfo((previous) => ({
+      ...previous,
+      status: 'loading',
+      distance: '—',
+      duration: '—',
+      elevation: null,
+      errorMessage: undefined
+    }));
+  }, [builtRouteParams, routeInfo.routePath, startPoint]);
+
+  const handleRemoveRouteDestination = useCallback(() => {
+    if (!builtRouteParams || !destinationPoint || builtRouteParams.intermediates.length === 0) {
+      return;
+    }
+
+    const sortedStops = sortRouteStopsByPath(builtRouteParams.intermediates, routeInfo.routePath);
+    const nextDestinationStop = sortedStops.at(-1);
+    if (!nextDestinationStop) {
+      return;
+    }
+
+    const nextDestinationPoint = routeStopToEndpoint(nextDestinationStop);
+    const nextIntermediates = sortedStops.slice(0, -1);
+
+    setDestinationPoint(nextDestinationPoint);
+    setTo(nextDestinationPoint.address);
+    setBuiltRouteParams({
+      ...builtRouteParams,
+      destination: { lat: nextDestinationPoint.lat, lng: nextDestinationPoint.lng },
+      intermediates: normalizeRouteStops(nextIntermediates),
+      refreshPlaces: false
+    });
+    setBuildNonce((previous) => previous + 1);
+    setRouteBuilt(true);
+    setRouteInfo((previous) => ({
+      ...previous,
+      status: 'loading',
+      distance: '—',
+      duration: '—',
+      elevation: null,
+      errorMessage: undefined
+    }));
+  }, [builtRouteParams, destinationPoint, routeInfo.routePath]);
 
   const expandMobileSheetForPlanner = useCallback(() => {
     if (!isMobileViewport()) {
@@ -723,6 +825,8 @@ function App() {
           onMobileMapPickActivate={handleMobileMapPickActivate}
           mapPickHighlightTarget={mapPickDirectFillTarget}
           onRemoveStop={handleRemovePlaceFromRoute}
+          onRemoveStart={handleRemoveRouteStart}
+          onRemoveDestination={handleRemoveRouteDestination}
           onStopHover={handleHoveredPlaceChange}
           onStopClick={handleSelectPlace}
           onRoutePointsClick={handleRoutePointsClick}
@@ -743,6 +847,7 @@ function App() {
           fromIsCurrentLocation={startPoint?.source === 'current-location'}
           toIsCurrentLocation={destinationPoint?.source === 'current-location'}
           hasDuplicateRouteEndpoints={hasDuplicateRouteEndpoints}
+          hideResetControls={hideResetControls}
           greetingHighlightActive={greetingHighlightActive}
           onDismissGreeting={dismissGreeting}
           onLocateUser={handleLocateUser}

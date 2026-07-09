@@ -26,6 +26,8 @@ type RoutePointsProps = {
   alongRoutePlaceIds?: ReadonlySet<string>;
   routePath?: LatLng[];
   onRemoveStop?: (placeId: string) => void;
+  onRemoveStart?: () => void;
+  onRemoveDestination?: () => void;
   onStopHover?: (placeId: string | null) => void;
   onStopClick?: (placeId: string) => void;
   onRoutePointsClick?: () => void;
@@ -41,6 +43,8 @@ export function RoutePoints({
   alongRoutePlaceIds = new Set<string>(),
   routePath,
   onRemoveStop,
+  onRemoveStart,
+  onRemoveDestination,
   onStopHover,
   onStopClick,
   onRoutePointsClick,
@@ -50,6 +54,7 @@ export function RoutePoints({
   const placesById = new Map(routePlaces.map((place) => [place.id, place]));
   const sortedStops = sortRouteStopsByPath(stops, routePath);
   const canFocusRoute = Boolean(onRoutePointsClick && routePath && routePath.length >= 2);
+  const canRemoveEndpoint = sortedStops.length > 0;
 
   return (
     <div
@@ -73,6 +78,18 @@ export function RoutePoints({
         <div className="rp-content">
           <span className="rp-name">{from.trim() || 'Start point'}</span>
         </div>
+        {canRemoveEndpoint && onRemoveStart && (
+          <button
+            type="button"
+            className="rp-stop-remove"
+            aria-label="Remove start point"
+            onClick={(event) => {
+              event.stopPropagation();
+              onRemoveStart();
+            }}>
+            ×
+          </button>
+        )}
       </div>
 
       <div className="rp-conn rp-conn-from">
@@ -158,6 +175,18 @@ export function RoutePoints({
         <div className="rp-content">
           <span className="rp-name">{to.trim() || 'Destination'}</span>
         </div>
+        {canRemoveEndpoint && onRemoveDestination && (
+          <button
+            type="button"
+            className="rp-stop-remove"
+            aria-label="Remove destination"
+            onClick={(event) => {
+              event.stopPropagation();
+              onRemoveDestination();
+            }}>
+            ×
+          </button>
+        )}
       </div>
     </div>
   );

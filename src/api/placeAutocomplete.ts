@@ -7,6 +7,9 @@ export type PlaceAutocompleteSelection = {
   lng: number;
   viewport?: google.maps.LatLngBoundsLiteral;
   address?: string;
+  photos?: Array<{
+    name: string;
+  }>;
   source?: 'current-location';
 };
 
@@ -16,6 +19,9 @@ export type MapPickPoint = {
   name: string;
   address: string;
   placeId?: string;
+  photos?: Array<{
+    name: string;
+  }>;
 };
 
 type PlacesAutocompleteLibrary = {
@@ -156,8 +162,21 @@ export async function resolveMapPickFromPlaceId(placeId: string): Promise<MapPic
     lng: place.lng,
     name,
     address,
-    placeId: place.id
+    placeId: place.id,
+    photos: place.photos
   };
+}
+
+function getPlacePhotos(place: google.maps.places.Place): Array<{ name: string }> | undefined {
+  const photos =
+    place.photos
+      ?.map((photo) => {
+        const name = (photo as google.maps.places.Photo & { name?: string }).name ?? '';
+        return { name };
+      })
+      .filter((photo) => photo.name.length > 0) ?? [];
+
+  return photos.length > 0 ? photos : undefined;
 }
 
 async function resolvePlaceDetails(
@@ -165,7 +184,7 @@ async function resolvePlaceDetails(
   fallbackId: string
 ): Promise<PlaceAutocompleteSelection> {
   await place.fetchFields({
-    fields: ['id', 'displayName', 'formattedAddress', 'location', 'viewport']
+    fields: ['id', 'displayName', 'formattedAddress', 'location', 'viewport', 'photos']
   });
 
   const location = place.location;
@@ -179,7 +198,8 @@ async function resolvePlaceDetails(
     address: place.formattedAddress ?? undefined,
     lat: location.lat(),
     lng: location.lng(),
-    viewport: toLatLngBoundsLiteral(place.viewport)
+    viewport: toLatLngBoundsLiteral(place.viewport),
+    photos: getPlacePhotos(place)
   };
 }
 

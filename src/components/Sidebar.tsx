@@ -47,6 +47,8 @@ type SidebarProps = {
   onMobileMapPickActivate?: () => void;
   mapPickHighlightTarget: 'start' | 'destination' | null;
   onRemoveStop: (placeId: string) => void;
+  onRemoveStart?: () => void;
+  onRemoveDestination?: () => void;
   onStopHover?: (placeId: string | null) => void;
   onStopClick?: (placeId: string) => void;
   onRoutePointsClick?: () => void;
@@ -67,6 +69,7 @@ type SidebarProps = {
   fromIsCurrentLocation?: boolean;
   toIsCurrentLocation?: boolean;
   hasDuplicateRouteEndpoints?: boolean;
+  hideResetControls?: boolean;
   greetingHighlightActive?: boolean;
   onDismissGreeting?: () => void;
   onLocateUser?: () => void;
@@ -97,6 +100,8 @@ export function Sidebar(props: Readonly<SidebarProps>) {
     onMobileMapPickActivate,
     mapPickHighlightTarget,
     onRemoveStop,
+    onRemoveStart,
+    onRemoveDestination,
     onStopHover,
     onStopClick,
     onRoutePointsClick,
@@ -117,6 +122,7 @@ export function Sidebar(props: Readonly<SidebarProps>) {
     fromIsCurrentLocation = false,
     toIsCurrentLocation = false,
     hasDuplicateRouteEndpoints = false,
+    hideResetControls = false,
     greetingHighlightActive = false,
     onDismissGreeting,
     onLocateUser,
@@ -211,6 +217,8 @@ export function Sidebar(props: Readonly<SidebarProps>) {
     routePath: routeInfo.routePath,
     alongRoutePlaceIds,
     onRemoveStop,
+    onRemoveStart,
+    onRemoveDestination,
     onStopHover,
     onStopClick,
     onRoutePointsClick,
@@ -256,7 +264,7 @@ export function Sidebar(props: Readonly<SidebarProps>) {
     <RouteOverview
       variant="mobile"
       {...routeOverviewProps}
-      onReset={onReset}
+      onReset={hideResetControls ? undefined : onReset}
     />
   );
 
@@ -286,7 +294,7 @@ export function Sidebar(props: Readonly<SidebarProps>) {
           }
           onExpandedChange={onMobileSheetExpandedChange}
           onSnapChange={onMobileSheetSnapChange}
-          onReset={onReset}>
+          onReset={hideResetControls ? undefined : onReset}>
           <RoutePanelContent
             routeBuilt={routeBuilt}
             planner={mobilePlanner}
@@ -314,7 +322,7 @@ export function Sidebar(props: Readonly<SidebarProps>) {
               {...routeOverviewProps}
             />
           }
-          onReset={onReset}
+          onReset={hideResetControls ? undefined : onReset}
         />
       )}
     </aside>
