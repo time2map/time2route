@@ -4,6 +4,7 @@ import { markGreetingCardDismissed, wasGreetingCardDismissed } from '../utils/gr
 
 const HIDE_TRANSITION_MS = 350;
 const GAP_PX = 16;
+const VERTICAL_OFFSET_PX = 9;
 
 type GreetingCardProps = {
   anchorRef: RefObject<HTMLElement | null>;
@@ -19,21 +20,15 @@ function getAnchorPosition(anchor: HTMLElement): GreetingPosition {
   const rect = anchor.getBoundingClientRect();
 
   return {
-    top: rect.top + rect.height / 2,
+    top: rect.top + rect.height / 2 - VERTICAL_OFFSET_PX,
     left: rect.right + GAP_PX
   };
 }
 
 export function GreetingCard({ anchorRef, onActiveChange }: GreetingCardProps) {
-  const [mounted, setMounted] = useState(false);
+  const [mounted, setMounted] = useState(() => !wasGreetingCardDismissed());
   const [hidden, setHidden] = useState(false);
   const [position, setPosition] = useState<GreetingPosition | null>(null);
-
-  useEffect(() => {
-    if (!wasGreetingCardDismissed()) {
-      setMounted(true);
-    }
-  }, []);
 
   useEffect(() => {
     onActiveChange?.(mounted && position !== null && !hidden);
@@ -50,30 +45,42 @@ export function GreetingCard({ anchorRef, onActiveChange }: GreetingCardProps) {
       return;
     }
 
-    const anchor = anchorRef.current;
-    if (!anchor) {
-      return;
-    }
+    let cancelled = false;
+    let resizeObserver: ResizeObserver | null = null;
 
     const updatePosition = () => {
       const nextAnchor = anchorRef.current;
-      if (!nextAnchor) {
+      if (!nextAnchor || cancelled) {
         return;
       }
 
       setPosition(getAnchorPosition(nextAnchor));
     };
 
-    updatePosition();
+    const attach = () => {
+      const anchor = anchorRef.current;
+      if (!anchor || cancelled) {
+        return;
+      }
 
-    const resizeObserver = new ResizeObserver(updatePosition);
-    resizeObserver.observe(anchor);
+      updatePosition();
+      resizeObserver = new ResizeObserver(updatePosition);
+      resizeObserver.observe(anchor);
+      globalThis.window.addEventListener('resize', updatePosition);
+      globalThis.window.addEventListener('scroll', updatePosition, true);
+    };
 
-    globalThis.window.addEventListener('resize', updatePosition);
-    globalThis.window.addEventListener('scroll', updatePosition, true);
+    // Parent host refs are attached after child layout effects in the same commit,
+    // so the anchor may be null on the first pass — retry after the layout phase.
+    if (anchorRef.current) {
+      attach();
+    } else {
+      queueMicrotask(attach);
+    }
 
     return () => {
-      resizeObserver.disconnect();
+      cancelled = true;
+      resizeObserver?.disconnect();
       globalThis.window.removeEventListener('resize', updatePosition);
       globalThis.window.removeEventListener('scroll', updatePosition, true);
     };
