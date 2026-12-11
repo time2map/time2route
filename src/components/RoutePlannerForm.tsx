@@ -543,6 +543,17 @@ export function RoutePlannerForm({
         Build route
       </button>
       <p className="helper-text">Build routes and discover interesting places along the way.</p>
+      {isMobile && (
+        <p className="helper-text helper-text--legal">
+          <a
+            className="legal-link"
+            href="https://time2map.com/privacy-policy"
+            target="_blank"
+            rel="noopener">
+            Privacy Policy ↗︎
+          </a>
+        </p>
+      )}
     </>
   );
 

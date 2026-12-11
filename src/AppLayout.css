@@ -1123,6 +1123,26 @@
   text-align: center;
 }
 
+.helper-text--legal {
+  margin-top: 4px;
+}
+
+.legal-link {
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.legal-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.sidebar-logo-legal {
+  margin-left: auto;
+}
+
 .route-summary {
   display: grid;
   grid-template-columns: 1fr 1fr;
