@@ -544,7 +544,7 @@ export function RoutePlannerForm({
       </button>
       <p className="helper-text">Build routes and discover interesting places along the way.</p>
       {isMobile && (
-        <p className="helper-text helper-text--legal">
+        <p className="helper-text helper-text--legal legal-links">
           <a
             className="legal-link"
             href="https://time2map.com/privacy-policy"
@@ -552,6 +552,9 @@ export function RoutePlannerForm({
             rel="noopener">
             Privacy Policy ↗︎
           </a>
+          <button type="button" className="legal-link" data-consent-open>
+            Cookie settings
+          </button>
         </p>
       )}
     </>

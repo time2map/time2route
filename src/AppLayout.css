@@ -1143,6 +1143,30 @@
   margin-left: auto;
 }
 
+.legal-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+button.legal-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Cookie banner (time2map.com/embed/consent.js, see index.html): on desktop it stays inside the sidebar, so the
+   Google logo, the map attribution and the map buttons stay in view. On a phone it keeps its place at the bottom,
+   over the lower part of the sheet. */
+@media (min-width: 769px) {
+  body > .consent-banner.is-embed {
+    width: calc(var(--sidebar-w, 400px) - 32px);
+  }
+}
+
 .route-summary {
   display: grid;
   grid-template-columns: 1fr 1fr;
