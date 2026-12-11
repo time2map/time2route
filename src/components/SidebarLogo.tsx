@@ -14,13 +14,19 @@ export function SidebarLogo() {
           className="sidebar-logo-icon"
         />
       </a>
-      <a
-        className="legal-link sidebar-logo-legal"
-        href="https://time2map.com/privacy-policy"
-        target="_blank"
-        rel="noopener">
-        Privacy Policy ↗︎
-      </a>
+      <span className="legal-links sidebar-logo-legal">
+        <a
+          className="legal-link"
+          href="https://time2map.com/privacy-policy"
+          target="_blank"
+          rel="noopener">
+          Privacy Policy ↗︎
+        </a>
+        {/* reopens the cookie banner of time2map.com/embed/consent.js (see index.html) */}
+        <button type="button" className="legal-link" data-consent-open>
+          Cookie settings
+        </button>
+      </span>
     </div>
   );
 }
